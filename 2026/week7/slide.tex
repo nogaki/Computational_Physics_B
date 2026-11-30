@@ -85,10 +85,6 @@
   \end{itemize}
   \vspace{1mm}
   GitHubから開いたノートブックは、Colabの「ファイル」から\textbf{ドライブにコピーを保存}します。
-  \vspace{2mm}
-  \begin{lessonbox}
-    課題・レポートの提出方法・期限は授業で案内します。
-  \end{lessonbox}
 \end{frame}
 
 \begin{frame}[t]{今回の内容}
@@ -97,7 +93,7 @@
     \item 中点則・台形則・シンプソン則
     \item 適応求積とRomberg積分
     \item 不連続関数・端点特異点・無限区間
-    \item Newton--Cotes公式とGauss--Legendre求積
+    \item Newton--Cotes公式とGauss--Legendre求積（付録）
   \end{itemize}
   \vfill
   \small 積分値を、関数の有限個の評価値から近似します。
@@ -128,15 +124,24 @@
   \[
     I-M=\frac{h^3}{24}f''(\xi),\qquad a<\xi<b.
   \]
-  \small $f$が線形なら$f''=0$なので、中点則は厳密です。
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.50\textwidth}
+      \small 曲線下の面積が厳密値$I$、長方形の面積が近似値$M$です。$f$が線形なら$f''=0$なので、中点則は厳密です。
+    \end{column}
+    \begin{column}{.46\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=22mm,keepaspectratio]{midpoint_single.pdf}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 \begin{frame}[t]{中点則の例}
+  \vspace{5mm}
   \[
     \int_0^2 (2x+3)\,dx=10
   \]
   線形関数では、1区間だけでも中点の長方形の面積が積分値と一致します。
-  \vspace{3mm}
+  \vspace{8mm}
   \begin{lessonbox}
     曲率のある関数では、区間を分割して誤差を小さくします。
   \end{lessonbox}
@@ -144,9 +149,17 @@
 
 \begin{frame}[t]{合成中点則}
   $[a,b]$を$N$等分し、幅$h=(b-a)/N$の各小区間に中点則を適用します。
-  \[
-    M_N=h\sum_{k=1}^{N} f\!\left(a+\left(k-\frac12\right)h\right)
-  \]
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.52\textwidth}
+      \[
+        M_N=h\sum_{k=1}^{N} f\!\left(a+\left(k-\frac12\right)h\right)
+      \]
+    \end{column}
+    \begin{column}{.46\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=22mm,keepaspectratio]{midpoint_composite_concept.pdf}
+    \end{column}
+  \end{columns}
   滑らかな関数では
   \[
     I-M_N=\frac{h^2}{24}\left[f'(b)-f'(a)\right]+O(h^4),
@@ -166,11 +179,40 @@
   \[
     \int_a^b f(x)\,dx\approx (b-a)\frac{f(a)+f(b)}{2}
   \]
+  ここで$I$は厳密値、$T$は台形則の近似値です。
   局所誤差は
   \[
     I-T=-\frac{(b-a)^3}{12}f''(\xi),\qquad a<\xi<b.
   \]
-  \small 台形則も線形関数に対して厳密です。凸関数では台形則は過大評価になります。
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.50\textwidth}
+      \small 台形則は線形関数で厳密です。凸関数では過大評価になります。
+    \end{column}
+    \begin{column}{.46\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=24mm,keepaspectratio]{trapezoid_single.pdf}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[t]{合成台形則}
+  $N$等分して各小区間の台形の面積を足します。
+  \[
+    T_N=h\left[\frac{f(x_0)+f(x_N)}{2}+\sum_{k=1}^{N-1}f(x_k)\right],\qquad x_k=a+kh.
+  \]
+  滑らかな関数の誤差は
+  \[
+    I-T_N=-\frac{h^2}{12}\left[f'(b)-f'(a)\right]+O(h^4),
+  \]
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      であり、全体で$O(h^2)$です。内点は隣り合う台形で共有し、重みは端点$1/2$、内点$1$です。
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=20mm,keepaspectratio]{trapezoid_composite_concept.pdf}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 \begin{frame}[t]{台形則の例}
@@ -184,56 +226,44 @@
   \small 凸関数では、台形則は過大評価になります。
 \end{frame}
 
-\begin{frame}[t]{合成台形則}
-  $N$等分して各小区間の台形の面積を足します。
-  \[
-    T_N=h\left[\frac{f(x_0)+f(x_N)}{2}+\sum_{k=1}^{N-1}f(x_k)\right],\qquad x_k=a+kh.
-  \]
-  滑らかな関数の誤差は
-  \[
-    I-T_N=-\frac{h^2}{12}\left[f'(b)-f'(a)\right]+O(h^4),
-  \]
-  であり、全体で$O(h^2)$です。
-\end{frame}
-
-\begin{frame}[t]{中点則・台形則の比較}
-  \begin{center}
-    \includegraphics[width=.84\linewidth,height=43mm,keepaspectratio]{quadrature_convergence.pdf}
-  \end{center}
-  \small 同じ分割数では誤差の係数や符号が異なります。関数の形と必要な精度を見て方法を選びます。
-\end{frame}
-
 \begin{frame}[t]{精度を上げる2つの考え方}
+  \vspace{4mm}
   \begin{enumerate}
-    \setlength{\itemsep}{4mm}
+    \setlength{\itemsep}{10mm}
     \item 区間$[a,b]$を小区間に分け、低次の公式を合成する。
     \item 各小区間で高次の多項式を使い、近似の次数を上げる。
   \end{enumerate}
-  \vspace{3mm}
+  \vspace{10mm}
   \begin{lessonbox}
     高次の公式は滑らかな関数で有効ですが、点の置き方と関数の滑らかさが重要です。
   \end{lessonbox}
 \end{frame}
 
 \begin{frame}[t]{シンプソン則：中点則と台形則の組合せ}
-  同一区間の中点則$M$と台形則$T$は、$f''$に比例する主な誤差の符号と係数が異なります。
+  \footnotesize
+  \setlength{\abovedisplayskip}{2pt}
+  \setlength{\belowdisplayskip}{2pt}
+  $I$は厳密値、$h=b-a$、$x_m=(a+b)/2$、$f$は十分滑らかとします。
+  \[
+  \begin{aligned}
+    M&=(b-a)f(x_m), & I-M&=\frac{h^3}{24}f''(x_m)+O(h^5),\\
+    T&=\frac{b-a}{2}\left[f(a)+f(b)\right], & I-T&=-\frac{h^3}{12}f''(x_m)+O(h^5).
+  \end{aligned}
+  \]
+  $2(1/24)-1/12=0$なので、1区間の$h^3$項は打ち消されます。合成の中点則・台形則の$h^2$項とは別です。
+  \normalsize
   \[
     S=\frac{2M+T}{3}
   \]
-  と組み合わせると、$O(h^2)$の誤差項が相殺されます。
+  と組み合わせると、合成則の$O(h^2)$誤差項も相殺されます。
   \[
     \int_a^b f(x)\,dx\approx\frac{b-a}{6}\left[f(a)+4f\!\left(\frac{a+b}{2}\right)+f(b)\right]
   \]
 \end{frame}
 
-\begin{frame}[t]{シンプソン則の補間表示}
-  区間の両端と中点の3点を通る2次多項式で$f(x)$を近似し、その多項式を積分します。
-  \begin{center}
-    \includegraphics[width=.74\linewidth,height=38mm,keepaspectratio]{simpson_rule.pdf}
-  \end{center}
-\end{frame}
-
 \begin{frame}[t]{合成シンプソン則}
+  \setlength{\abovedisplayskip}{14mm}
+  \setlength{\belowdisplayskip}{14mm}
   分割数$N$を偶数とし、幅$h=(b-a)/N$の2区間ごとに公式を適用します。
   \[
     S_N=\frac{h}{3}\left[f(x_0)+4\sum_{k=1}^{N/2}f(x_{2k-1})+2\sum_{k=1}^{N/2-1}f(x_{2k})+f(x_N)\right]
@@ -241,20 +271,28 @@
   滑らかな関数では誤差は$O(h^4)$です。
 \end{frame}
 
+\begin{frame}[t]{合成シンプソン則：区間ごとの二次補間}
+  両端と中点の3点を通る2次式で近似・積分します。$N=4$（$h=0.5$）では、幅$2h$の$[0,1]$と$[1,2]$の2組が、それぞれ$x=0,0.5,1$と$x=1,1.5,2$で2次式を決めます。$x=1$は共有端点、丸は両端、ひし形は中点です。
+  \begin{center}
+    \includegraphics[width=.74\linewidth,height=38mm,keepaspectratio]{simpson_rule.pdf}
+  \end{center}
+\end{frame}
+
 \begin{frame}[t]{3つの合成公式の収束}
   \begin{center}
     \includegraphics[width=.84\linewidth,height=43mm,keepaspectratio]{quadrature_convergence.pdf}
   \end{center}
-  \small 中点則・台形則の誤差は$O(N^{-2})$、シンプソン則は$O(N^{-4})$です。$f(x)=x^4-2x+2$、$[0,2]$で比べています。
+  \small 中点則・台形則の誤差は$O(N^{-2})$、シンプソン則は$O(N^{-4})$です。この例では中点則は過小評価、台形則は過大評価ですが、図は絶対誤差のため符号は見えません。
 \end{frame}
 
 \begin{frame}[t]{適応求積：誤差を見積もる}
-  中点則や台形則の誤差が$O(h^2)$なら、分割数を2倍にしたとき誤差はおよそ4分の1です。
+  真の積分値$I$は分かりません。同じ公式で$N$分割・$2N$分割した値を$I_N,I_{2N}$とし、両者の差から誤差を推定します。
+  主な誤差が$h^2$に比例する範囲では、刻み幅を半分にすると誤差は約$1/4$です。したがって$I_{2N}-I_N$は細かい方に残る誤差の約$3$倍で、
   \[
     I-I_{2N}\simeq\frac{I_{2N}-I_N}{3}
   \]
-  分割を繰り返し、この誤差推定が許容値より小さくなったところで止めます。
-  \small 推定が小さくても、関数に不連続や特異点があると誤差が過小評価される場合があります。
+  誤差の大きさは$\left|I_{2N}-I_N\right|/3$と見積もります。あらかじめ決めた許容値と比べ、小さければ$I_{2N}$を採用し、そうでなければ分割をさらに2倍にします。
+  \small これは推定値であり、真の誤差が許容値以下である保証ではありません。不連続や特異点では過小評価することもあります。
 \end{frame}
 
 \begin{frame}[t]{シンプソン則の適応求積}
@@ -269,17 +307,40 @@
   \end{itemize}
 \end{frame}
 
-\begin{frame}[t]{Romberg積分}
-  台形則の値は、刻み幅$h$について
+\begin{frame}[t]{Romberg積分：$h^2$項の消去}
+  \small
+  固定区間$[a,b]$の合成台形則$T(h)$（刻み幅$h$）は、十分滑らかな$f$で
   \[
-    T(h)=I+c_2h^2+c_4h^4+c_6h^6+\cdots
+  \begin{aligned}
+    T(h)&=I+c_2h^2+c_4h^4+\cdots,\\
+    T(h/2)&=I+c_2\frac{h^2}{4}+c_4\frac{h^4}{16}+\cdots
+  \end{aligned}
   \]
-  と展開できます。
-  \begin{itemize}
-    \item $T(h)$と$T(h/2)$を組み合わせ、$h^2$項を消去します。
-    \item さらに異なる刻み幅の値を組み合わせ、誤差項を順に消去します。
-  \end{itemize}
-  \small Richardson外挿を使う誤差改善法です。滑らかさを仮定するため、不連続関数では注意が必要です。
+  と展開できます。$c_2,c_4$は$h$に依らない誤差展開の係数です。
+  4倍して引くと$c_2h^2$項が消えます。
+  \[
+  \begin{aligned}
+    4T(h/2)-T(h)&=3I-\frac34c_4h^4+\cdots,\\
+    R_1(h)&=\frac{4T(h/2)-T(h)}{3}=I-\frac14c_4h^4+\cdots.
+  \end{aligned}
+  \]
+  3で割ると$O(h^4)$の近似$R_1(h)$が得られます。
+\end{frame}
+
+\begin{frame}[t]{Romberg積分：高次の誤差項}
+  \small
+  $R_1(h)=I-\frac14c_4h^4+\cdots$は$O(h^4)$の近似です。$R_1(h/2)$の$h^4$項は$R_1(h)$の$1/16$なので、16倍して引くと消えます。
+  \[
+  \begin{aligned}
+    16R_1(h/2)-R_1(h)&=15I+O(h^6),\\
+    R_2(h)&=\frac{16R_1(h/2)-R_1(h)}{15}=I+O(h^6).
+  \end{aligned}
+  \]
+  以下同様に、$R_0(h)=T(h)$とし、
+  \[
+    R_m(h)=\frac{4^mR_{m-1}(h/2)-R_{m-1}(h)}{4^m-1}\qquad(m\geq1)
+  \]
+  ここで$m=1,2,\ldots$は外挿の段数です。高次の誤差項を順に消去します。滑らかな関数で有効で、不連続関数では注意が必要です。
 \end{frame}
 
 \begin{frame}[t]{不連続な関数の積分}
@@ -343,6 +404,7 @@
   \[
     \int_a^\infty f(x)\,dx=\int_0^1 f\!\left(a+\frac{t}{1-t}\right)\frac{dt}{(1-t)^2}
   \]
+  \small $t=1$では分母が$0$になるため、右辺は広義積分です。$t=1$を直接代入せず、左から近づける極限$t\to1^-$として扱います。
 \end{frame}
 
 \begin{frame}[t]{無限区間の例}
@@ -353,10 +415,7 @@
   \[
     \int_0^1 \frac{\exp\!\left(-\frac{t}{1-t}\right)}{(1-t)^2}\,dt.
   \]
-  \begin{itemize}
-    \item $t=1$は元の無限遠点に対応します。
-    \item 端点での極限を確かめてから、数値公式に渡します。
-  \end{itemize}
+  \small $t=1$は元の無限遠点に対応します。変換後の被積分関数を$g(t)=\exp(-t/(1-t))/(1-t)^2$とおくと、$\lim_{t\to1^-}g(t)=0$です。中点則は端点を評価しないため$g(1)$は不要です。台形則・シンプソン則は端点を使うので、$t=1$を式に代入せず$g(1)=0$と別に定めます。この例で$0$とおけるのは極限が$0$だからであり、一般に端点値が$0$とは限りません。
 \end{frame}
 
 \begin{frame}[t]{両側に無限区間がある積分}
@@ -374,11 +433,16 @@
   \small
   \begingroup\centering
     \renewcommand{\arraystretch}{1.6}
-    \begin{tabular}{lll}
+    \begin{tabular}{|l|l|l|}
+      \hline
       方法 & 点と重み & 誤差（滑らかな関数） \\
+      \hline
       中点則 & 中点を使う & $O(h^2)$ \\
+      \hline
       台形則 & 端点を使う & $O(h^2)$ \\
-      シンプソン則 & 端点と中点を使う & $O(h^4)$
+      \hline
+      シンプソン則 & 端点と中点を使う & $O(h^4)$ \\
+      \hline
     \end{tabular}\par
   \endgroup
   \vspace{3mm}
@@ -387,6 +451,65 @@
     \int_a^b f(x)\,dx\approx\sum_k w_k f(x_k)
   \]
   と書けます。$x_k$は積分点、$w_k$は重みです。
+\end{frame}
+
+\begin{frame}[t]{高次元積分と計算量}
+  $d$次元で各軸を$n$分割すると、格子点は$n^d$個になります。総点数を$N=n^d$とすると、次数$p$の格子法は概ね
+  \par\vspace{1mm}
+  \[
+    \text{誤差}=O(N^{-p/d})
+  \]
+  です。
+  \par\vspace{1mm}
+  \[
+    \text{モンテカルロの標準誤差}=O(N^{-1/2})
+  \]
+  \par\vspace{1mm}
+  \small 低次元では格子法、高次元ではモンテカルロ法が有利になる場合があります。
+\end{frame}
+
+\begin{frame}[t]{実習：中点則・台形則・シンプソン則}
+  \small
+  \vspace{4mm}
+  \begin{enumerate}
+    \setlength{\itemsep}{10mm}
+    \item $\int_0^2 x^7\,dx=32$を中点則とシンプソン則で計算し、$N=4,16,64$で誤差を比べます。
+    \item $\int_0^1 x^{-1/2}\,dx=2$を中点則$N=64,256,1024$で計算し、絶対誤差が$N$を4倍にすると何倍になるか調べます。$x=t^2$で$2\int_0^1 dt$とし、定数2を台形則に渡した結果と比べます（$0/0$の式は直接評価しない）。
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}[t]{実習：無限区間}
+  \begin{enumerate}
+    \setcounter{enumi}{2}
+    \setlength{\itemsep}{2mm}
+    \item $\displaystyle\int_0^\infty \frac{dx}{1+x^2}=\frac{\pi}{2}$を、$x=\frac{t}{1-t}$、$0\leq t<1$で有限区間$[0,1)$に移します。Jacobianを含めて代入し、被積分関数を整理します。$t\to1^-$の極限が$0$でないことを確認したうえで、合成台形則を$N=4,16,64$で適用し、$\pi/2$との差を比べます。
+  \end{enumerate}
+  \vspace{2mm}
+  \small ヒント：$dx=dt/(1-t)^2$を含めて代入します。端点$t=1$に未整理の式を直接代入せず、整理後の式または極限値で評価します。
+\end{frame}
+
+\begin{frame}[t]{参考資料}
+  \begin{itemize}
+    \setlength{\itemsep}{4mm}
+    \item 野本拓也・是常隆・有田亮太郎『実践計算物理学』共立出版
+    \item 水島二郎・柳瀬眞一郎『理工学のための数値計算法』数理工学社
+    \item 参考にした講義資料：\url{https://github.com/vlvovch/PHYS6350-ComputationalPhysics}
+  \end{itemize}
+\end{frame}
+
+\renewcommand{\appendixname}{付録}
+\appendix
+
+\begin{frame}[t]{付録：補間とGauss--Legendre求積}
+  本編で扱った求積公式の背景と、高次の公式をまとめます。
+  \begin{itemize}
+    \setlength{\itemsep}{3mm}
+    \item 補間多項式からNewton--Cotes公式へ
+    \item Runge現象
+    \item Gauss--Legendre求積法と区間変換
+  \end{itemize}
+  \vfill
+  \small 必要に応じて参照してください。
 \end{frame}
 
 \begin{frame}[t]{補間から高次の求積公式へ}
@@ -412,12 +535,14 @@
 \end{frame}
 
 \begin{frame}[t]{Newton--Cotes求積法}
+  \vspace{4mm}
   Newton--Cotes公式では積分点を等間隔に取ります。
   \begin{itemize}
+    \setlength{\itemsep}{5mm}
     \item 閉じた公式：端点を含む。$N=1$は台形則、$N=2$はシンプソン則。
     \item 開いた公式：端点を含まない。中点則もその一例です。
   \end{itemize}
-  \vspace{2mm}
+  \vspace{8mm}
   \begin{lessonbox}
     点数を増やせば常に良くなるとは限りません。高次の等間隔補間はRunge現象を起こしえます。
   \end{lessonbox}
@@ -470,53 +595,6 @@
   \endgroup
   \vspace{2mm}
   関数の滑らかさや次元に応じて方法を選びます。
-\end{frame}
-
-\begin{frame}[t]{高次元積分と計算量}
-  $d$次元で各軸を$n$分割すると、格子点は$n^d$個になります。総点数を$N=n^d$とすると、次数$p$の格子法は概ね
-  \[
-    \text{誤差}=O(N^{-p/d})
-  \]
-  です。
-  \[
-    \text{モンテカルロの標準誤差}=O(N^{-1/2})
-  \]
-  \small 低次元では格子法、高次元ではモンテカルロ法が有利になる場合があります。
-\end{frame}
-
-\begin{frame}[t]{実習：中点則とシンプソン則}
-  \[
-    \int_0^2 x^7\,dx=32
-  \]
-  \begin{itemize}
-    \setlength{\itemsep}{3mm}
-    \item 中点則とシンプソン則で積分値を計算します。
-    \item $N=4,16,64$で誤差を比べます。
-    \item 4点Gauss--Legendre公式でも同じ積分を確かめます。
-  \end{itemize}
-  \vfill
-  課題・レポートの提出方法・期限は授業で案内します。
-\end{frame}
-
-\begin{frame}[t]{参考資料}
-  \begin{itemize}
-    \setlength{\itemsep}{4mm}
-    \item 野本拓也・是常隆・有田亮太郎『実践計算物理学』共立出版
-    \item 水島二郎・柳瀬眞一郎『理工学のための数値計算法』数理工学社
-    \item 参考にした講義資料：\url{https://github.com/vlvovch/PHYS6350-ComputationalPhysics}
-  \end{itemize}
-\end{frame}
-
-\begin{frame}[t]{まとめ}
-  \begin{itemize}
-    \setlength{\itemsep}{3mm}
-    \item 中点則・台形則は$O(h^2)$、シンプソン則は$O(h^4)$です。
-    \item 適応求積は、分割ごとの計算値の差から誤差を推定します。
-    \item 不連続点や特異点、無限区間は分割や変数変換で扱います。
-    \item 高次公式では、等間隔点の補間振動に注意します。
-  \end{itemize}
-  \vfill
-  次回：モンテカルロ法1
 \end{frame}
 
 \end{document}
