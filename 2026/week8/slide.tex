@@ -122,9 +122,9 @@
   \[
     p(x)=\begin{cases}\dfrac{1}{b-a},&a\leq x\leq b,\\0,&\text{otherwise.}\end{cases}
   \]
-  したがって
+  期待値を$\langle f(X)\rangle=\int_{-\infty}^{\infty} f(x)p(x)\,dx$と書くと
   \[
-    I=\int_a^b f(x)\,dx=(b-a)\,\mathbb{E}[f(X)]
+    I=\int_a^b f(x)\,dx=(b-a)\langle f(X)\rangle
   \]
   です。積分を、乱数で得た関数値の平均に置き換えます。
 \end{frame}
@@ -145,7 +145,7 @@
 \begin{frame}[t]{2次元・高次元への拡張}
   長方形領域$[a,b]\times[c,d]$の面積を$A=(b-a)(d-c)$とすると、
   \[
-    I=\int_a^b\int_c^d f(x,y)\,dy\,dx=A\,\mathbb{E}[f(X,Y)]
+    I=\int_a^b\int_c^d f(x,y)\,dy\,dx=A\,\langle f(X,Y)\rangle
   \]
   です。独立な一様乱数の点$(x_i,y_i)$から
   \[
@@ -155,19 +155,19 @@
 \end{frame}
 
 \begin{frame}[t]{例：正弦関数の積分}
-  正確な値は$\int_0^\pi\sin x\,dx=2$です。一様乱数$X\in[0,\pi]$を使うと
+  正確な値は$\int_0^\pi\sin x\,dx=2$です。一様乱数$X\in[0,\pi]$より
+  {\setlength{\abovedisplayskip}{3pt}\setlength{\belowdisplayskip}{3pt}%
   \[
-    I=\pi\,\mathbb{E}[\sin X],\qquad I_N=\frac{1}{N}\sum_{i=1}^{N}\pi\sin x_i
-  \]
-  \begin{center}
-    \includegraphics[width=.80\linewidth,height=32mm,keepaspectratio]{sin_monte_carlo.pdf}
-  \end{center}
+    I=\pi\,\langle\sin X\rangle,\qquad I_N=\frac{1}{N}\sum_{i=1}^{N}\pi\sin x_i
+  \]}%
+  {\centering\vspace{-1mm}%
+    \includegraphics[width=.96\linewidth,height=44.5mm,keepaspectratio]{sin_monte_carlo.pdf}\par}
 \end{frame}
 
 \begin{frame}[t]{モンテカルロ積分の誤差}
-  独立標本で$\operatorname{Var}[f(X)]<\infty$なら、標本平均の標準誤差は
+  独立標本で$f(X)$の分散$\sigma^2$が有限なら、$I_N$の標準誤差は
   \[
-    \mathrm{SE}(I_N)=\frac{b-a}{\sqrt{N}}\sqrt{\operatorname{Var}[f(X)]}
+    \frac{b-a}{\sqrt{N}}\sigma
   \]
   です。中心極限定理により、誤差の代表的な大きさは$O(N^{-1/2})$です。
   \begin{itemize}
@@ -186,17 +186,14 @@
     O(N^{-1/2})
   \]
   です。
-  \begin{lessonbox}
-    高次元では格子法の収束が遅くなる一方、モンテカルロ法の誤差係数も次元の影響を受けます。
-  \end{lessonbox}
 \end{frame}
 
 \begin{frame}[t]{円の面積から$\pi$を求める}
-  正方形$[0,1]\times[0,1]$に一様乱数点を取ります。
+  正方形$[0,1]\times[0,1]$に一様乱数点$(x,y)$を取ると、円内（$x^2+y^2\leq1$）に入る確率は面積比から
   \[
-    p=\Pr(x^2+y^2\leq1)=\frac{\pi}{4}
+    p=\frac{\pi}{4}
   \]
-  $N$個の点のうち、円内の点が$K$個なら
+  です。$N$個の点のうち、円内の点が$K$個なら
   \[
     \widehat{\pi}=4\frac{K}{N}
   \]
@@ -211,13 +208,14 @@
 \end{frame}
 
 \begin{frame}[t]{$\pi$の推定誤差}
-  独立な一様乱数点を使うと、円内判定は確率$p=\pi/4$のベルヌーイ試行です。
+  各点は独立に確率$p=\pi/4$で円内に入ります（円内を1、円外を0とすると分散は$p(1-p)$）。$\widehat{\pi}$の標準誤差は次式です。
+  {\setlength{\abovedisplayskip}{3pt}\setlength{\belowdisplayskip}{3pt}%
   \[
-    \mathrm{SE}(\widehat{\pi})=4\sqrt{\frac{p(1-p)}{N}}
-  \]
-  \begin{center}
-    \includegraphics[width=.80\linewidth,height=37mm,keepaspectratio]{pi_convergence.pdf}
-  \end{center}
+    4\sqrt{\frac{p(1-p)}{N}}
+  \]}
+
+  {\centering\vspace{-2mm}%
+    \includegraphics[width=.80\linewidth,height=36mm,keepaspectratio]{pi_convergence.pdf}\par}
 \end{frame}
 
 \begin{frame}[t]{一様乱数が非効率な場合}
@@ -233,16 +231,14 @@
 \end{frame}
 
 \begin{frame}[t]{MCMCで確率分布を再現する}
-  目標分布を
-  \[
-    P(x)=\frac{e^{-S(x)}}{Z},\qquad Z=\int e^{-S(x)}\,dx
-  \]
-  とします。実際には、規格化定数$Z$が分からず、作用$S(x)$だけが分かる場合もあります。
-  \begin{itemize}
-    \item 連鎖$x_1\to x_2\to\cdots$を生成します。
-    \item 十分長い履歴の頻度で$P(x)$を近似します。
+  \setlength{\parskip}{1.2mm}
+  目標分布を$P(x)=e^{-S(x)}/Z$（$Z=\int e^{-S(x)}\,dx$）とします。実際には、規格化定数$Z$が分からず、作用$S(x)$だけが分かる場合もあります。
+  \begin{itemize}\setlength{\itemsep}{0.5mm}
+    \item 連鎖$x_1\to x_2\to\cdots$を生成し、十分長い履歴の頻度で$P(x)$を近似します。
     \item 規格化定数は、遷移確率の比では相殺されます。
   \end{itemize}
+  {\centering\vspace{-0.5mm}%
+    \includegraphics[width=.98\linewidth,height=31.5mm,keepaspectratio]{mcmc_history_concept.pdf}\par}
 \end{frame}
 
 \begin{frame}[t]{マルコフ連鎖の条件}
@@ -360,18 +356,6 @@
     \item 花田政範・松浦壮『ゼロからできるMCMC：マルコフ連鎖モンテカルロ法の実践的入門』講談社
     \item 野本拓也・是常隆・有田亮太郎『実践計算物理学：物理を理解するためのPython活用法』共立出版
   \end{itemize}
-\end{frame}
-
-\begin{frame}[t]{まとめ}
-  \begin{itemize}
-    \setlength{\itemsep}{3mm}
-    \item モンテカルロ積分は、期待値を標本平均で近似します。
-    \item 独立標本で分散が有限なら、標準誤差は$O(N^{-1/2})$です。
-    \item 高次元での誤差係数や標本の相関は、実際の精度に影響します。
-    \item メトロポリス法は、目標分布からの標本列を生成します。
-  \end{itemize}
-  \vfill
-  次回：モンテカルロ法2
 \end{frame}
 
 \end{document}

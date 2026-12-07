@@ -93,3 +93,38 @@ axes[-1].legend(frameon=False)
 fig.tight_layout()
 fig.savefig(out / "metropolis_gaussian.pdf")
 plt.close(fig)
+
+with plt.rc_context({"font.size": 10, "axes.labelsize": 10, "axes.titlesize": 10.5}):
+    fig, (ax_trace, ax_hist) = plt.subplots(
+        1, 2, figsize=(8.2, 2.55), sharey=True,
+        gridspec_kw={"width_ratios": [2.7, 1.15], "wspace": 0.16},
+    )
+    k_show = 250
+    steps_show = np.arange(1, k_show + 1)
+    ax_trace.plot(steps_show, chain[1:k_show + 1], color="#4472C4", linewidth=0.9, alpha=0.9)
+    ax_trace.set(xlim=(1, k_show), ylim=(-3.6, 3.6), xlabel="step $k$", ylabel="state $x_k$",
+                 title=r"Markov chain history: $x_1 \to x_2 \to \cdots$")
+    ax_trace.grid(alpha=0.22)
+    for side in ("top", "right"):
+        ax_trace.spines[side].set_visible(False)
+
+    ax_hist.hist(chain[1:], bins=36, density=True, orientation="horizontal",
+                 color="#8FAADC", edgecolor="#4472C4", linewidth=0.45, alpha=0.85,
+                 label="history")
+    ax_hist.plot(normal, grid, color="#C0504D", linewidth=1.8, label="$P(x)$")
+    ax_hist.set(xlabel="density", xlim=(0, 0.48), title=r"frequency $\approx P(x)$")
+    ax_hist.tick_params(labelleft=False)
+    ax_hist.grid(alpha=0.22, axis="y")
+    for side in ("top", "right"):
+        ax_hist.spines[side].set_visible(False)
+    ax_hist.legend(frameon=False, loc="upper right", fontsize=8.5, handlelength=1.4)
+
+    ax_trace.annotate(
+        "", xy=(1.075, 0.5), xytext=(1.015, 0.5),
+        xycoords="axes fraction", textcoords="axes fraction",
+        arrowprops=dict(arrowstyle="-|>", color="#2F5597", lw=1.6, mutation_scale=13),
+        annotation_clip=False,
+    )
+    fig.subplots_adjust(left=0.09, right=0.985, bottom=0.19, top=0.86)
+    fig.savefig(out / "mcmc_history_concept.pdf")
+    plt.close(fig)
