@@ -1,0 +1,309 @@
+% !TEX program = lualatex
+\documentclass[a4paper]{ltjsarticle}
+
+\usepackage[top=20mm,bottom=20mm,left=22mm,right=22mm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{needspace}
+\usepackage{xcolor}
+\usepackage[normalem]{ulem}
+\usepackage{tcolorbox}
+\usepackage{listings}
+\usepackage{upquote}
+\usepackage[unicode,colorlinks=true,linkcolor=red,urlcolor=blue]{hyperref}
+\numberwithin{equation}{section}
+
+\hypersetup{
+  pdftitle={2026年度計算物理学B 中間レポート問題},
+  pdfauthor={野垣 康介、藤本 悠輝}
+}
+
+\newcommand{\redwave}[1]{\textcolor{red}{\uwave{#1}}}
+
+\newtcolorbox{taskbox}{
+  colback=white,
+  colframe=black,
+  boxrule=0.5pt,
+  arc=3.5mm,
+  left=3.5mm,
+  right=3.5mm,
+  top=1.8mm,
+  bottom=1.8mm,
+  before skip=2.2mm,
+  after skip=2.2mm
+}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\bfseries,
+  showstringspaces=false,
+  columns=fullflexible,
+  keepspaces=true,
+  upquote=true,
+  aboveskip=2mm,
+  belowskip=2mm
+}
+
+\newcommand{\kadai}[1]{%
+  \par\vspace{4.5mm}%
+  \needspace{5\baselineskip}%
+  \refstepcounter{section}%
+  \noindent{\large\gtfamily\bfseries 課題 \thesection ：#1}\par\nopagebreak[4]\vspace{1.8mm}\noindent\ignorespaces
+}
+
+\begin{document}
+\setlength{\abovedisplayskip}{6pt plus 2pt minus 2pt}
+\setlength{\belowdisplayskip}{6pt plus 2pt minus 2pt}
+
+\vspace*{4mm}
+\begin{center}
+  {\LARGE 2026年度計算物理学B 中間レポート問題}
+\end{center}
+\vspace{1mm}
+\begin{flushright}
+  2026年12月8日出題
+\end{flushright}
+\vspace{3mm}
+
+\noindent{\gtfamily\bfseries 諸連絡:}
+\begin{enumerate}
+  \setlength{\itemsep}{2.5mm}
+  \item 以下の九つの課題のうち、\redwave{アルゴリズム部門とコーディング部門からそれぞれ少なくとも}\\\redwave{二つずつを選んで、合計四つ}解答してください。
+  \item レポートは学務情報システムから提出してください。
+  \item アルゴリズム部門の問題は PDF ファイルで提出してください。手書きの人は、紙に書いたのを携帯/デジカメで読めるように撮るかスキャナを使うかして画像で送るかしてください。\redwave{画像ファイルは一頁一ファイルでなく、ひとつのファイルにまとめてください。}やりかたが分からない人は、Google で ``jpg を pdf に変換'' で調べてみてください。
+  \item 手書きの人は、書き殴るのでなくて、答案を読む教員と TA の方を哀れんで、なるべく綺麗な字で書いてください。
+  \item コーディング部門の問題は、毎回の実習と同様 \texttt{.ipynb} 形式でアップロードしてください。ローカルの環境を使用しても構いませんが、課題提出の際は、仮想環境の \texttt{requirements.txt} を一緒に提出してください。
+  \item \redwave{締切は2026/12/29(火)、日本時間23時59分まで}とします。
+  \item 問題文の意味をなさないところ、おかしいと思うところがあったら、適宜正しいと思うように修正して解答してください。野垣にメールで連絡してくれたら、この問題も修正します。
+  \item 生成 AI の使用を許可します。ただし、出力をそのまま貼り付けるのではなく、自分で内容を咀嚼、取捨選択すること。また、生成 AI を用いてレポート・コードを書いた場合は、その旨を記載すること。採点の際、生成 AI の使用による不利益はありません。
+\end{enumerate}
+
+\newpage
+
+\begin{center}
+  {\LARGE アルゴリズム部門}
+\end{center}
+\vspace{1mm}
+
+\kadai{浮動小数点数と数値微分の最適刻み幅}\label{sec:kadai1}
+第6回の授業で解説した IEEE 754 倍精度浮動小数点数（binary64）では、0 でない正規化数は符号ビット $s \in \{0, 1\}$、整数指数 $e$、および 52 bit の仮数部 $b_1 b_2 \cdots b_{52}$（$b_k \in \{0, 1\}$）を用いて
+\begin{equation}
+  (-1)^s \times (1.b_1 b_2 \cdots b_{52})_2 \times 2^e
+  \label{eq:ieee754}
+\end{equation}
+と表される。整数部の先頭の $1$ は正規化数では常に $1$ であるため格納せず、小数点以下の 52 bit のみを保持する。この表現の離散性と丸め誤差が数値微分に与える影響を考察しよう。
+
+\begin{taskbox}
+(1) 計算機上で表現できる倍精度浮動小数点数のうち、$1.0$ より大きい最小の数を $1.0 + \varepsilon_{\mathrm{M}}$、$1.0$ より小さい最大の数を $1.0 - \delta$ とおく。$\varepsilon_{\mathrm{M}}$（マシンイプシロン）と $\delta$ を、それぞれ 2 の冪乗と有効数字 3 桁程度の 10 の冪乗で表せ（$1.0 - \delta$ では指数 $e$ が変わることに注意せよ）。
+\end{taskbox}
+
+次に、十分滑らかな関数 $f(x)$ を計算機で評価した値を $\tilde{f}(x) = f(x) + e(x)$ とおき、評価点 $x$ の近傍（十分小さい刻み幅 $h > 0$）において関数評価の丸め誤差が $|e(x \pm h)| \le u |f(x)|$ で抑えられるとする。ここで $u = \varepsilon_{\mathrm{M}} / 2$ は相対丸め誤差の大きさの目安であり、差分公式の加減乗除そのもので新たに加わる丸め誤差は無視してよい。また $f(x) \neq 0$ とする。
+
+\begin{taskbox}
+(2) 1 階微分の中心差分公式
+\begin{equation}
+  D_0 f(x) = \frac{f(x + h) - f(x - h)}{2h}
+  \label{eq:d0}
+\end{equation}
+について、$f'''(x) \neq 0$ として Taylor 展開から打ち切り誤差 $|D_0 f(x) - f'(x)|$ の主要項（$\mathcal{O}(h^2)$ の項）を求め、計算機上の評価値 $\tilde{D}_0 f(x) = [\tilde{f}(x + h) - \tilde{f}(x - h)] / (2h)$ の全誤差 $|\tilde{D}_0 f(x) - f'(x)|$ の上界を $h$ の関数として表せ。さらに、この誤差上界を最小にする最適刻み幅 $h_*$（$u, |f(x)|, |f'''(x)|$ を用いた表式）とそのときの最小誤差上界を導出し、最小誤差上界が $u$ の何乗に比例するかを示せ。
+\end{taskbox}
+
+\kadai{二次方程式の解の公式における桁落ちと条件数}\label{sec:kadai2}
+第6回の授業で、値の近い 2 数の減算によって有効桁が失われる「桁落ち」を学んだ。実数係数 $b > 0$、$0 < c < b^2$ を持つ二次方程式
+\begin{equation}
+  x^2 - 2 b x + c = 0
+  \label{eq:quad}
+\end{equation}
+の 2 つの実数解 $x_\pm = b \pm \sqrt{b^2 - c}$ のうち、小さい方の解 $x_- = b - \sqrt{b^2 - c}$ を数値計算する際の誤差を解析しよう。
+
+\begin{taskbox}
+(1) $0 < \varepsilon = c / b^2 \ll 1$ の場合を考える。$s = \sqrt{b^2 - c}$ の計算機での評価値に微小な相対誤差 $\delta$（$|\delta| \ll \varepsilon \ll 1$）が入り、$\tilde{s} = s(1 + \delta)$ となったとする。そのまま減算 $\tilde{x}_- = b - \tilde{s}$ を行ったとき、真の解 $x_-$ に対する相対誤差 $|(\tilde{x}_- - x_-) / x_-|$ を $\varepsilon$ について最低次（主要項）まで展開し、相対誤差の拡大率 $|(\tilde{x}_- - x_-) / x_-| / |\delta|$ を $b, c$ で表せ。また、倍精度浮動小数点演算（$|\delta| \sim 10^{-16}$）において $b = 1$、$c = 10^{-12}$ としたとき、$\tilde{x}_-$ に残る有効数字は十進数でおよそ何桁になるか見積もれ。
+\end{taskbox}
+
+\begin{taskbox}
+(2) 解と係数の関係（または分子の有理化）を用いて減算を回避する表式 $\hat{x}_- = c / (b + \tilde{s})$ を導き、(1) と同じ仮定 $\tilde{s} = s(1 + \delta)$ のもとで相対誤差 $|(\hat{x}_- - x_-) / x_-|$ が $\varepsilon \ll 1$ でも拡大せず $|\delta|$ と同程度以下に抑えられることを式で示せ（除算と加算で新たに加わる丸め誤差は無視してよい）。
+\end{taskbox}
+
+\begin{taskbox}
+(3) 次に、(1), (2) とは逆に判別式が $0$ に近い重解近傍、すなわち $0 < \eta = (b^2 - c) / b^2 \ll 1$ の場合を考える。入力データである係数 $c$ 自体に測定や先行計算に由来する微小な相対誤差 $\delta_c$（$|\delta_c| \ll \eta \ll 1$）が含まれ、定数項が $c(1 + \delta_c)$ に変化したとき、方程式の厳密解 $x_\pm$ 自身が受ける相対変化 $|\Delta x_\pm / x_\pm|$ を $\eta$ の主要項まで求めよ。この結果に基づき、(1) の誤差拡大と重解近傍での誤差拡大の本質的な違い（式変形による回避が可能かどうか）を論じよ。
+\end{taskbox}
+
+\kadai{高次の差分公式}\label{sec:kadai3}
+授業で数値微分として、関数 $f(x)$ の以下の 2 点前方差分、中心差分の公式を紹介した。
+\begin{equation}
+  f'(x_0) = \frac{f(x_1) - f(x_0)}{h} + \mathcal{O}(h) , \qquad
+  f'(x_0) = \frac{f(x_1) - f(x_{-1})}{2h} + \mathcal{O}(h^2) .
+  \label{eq:fd_basic}
+\end{equation}
+ただし、$x_n = x_0 + n h$ である。式 (\ref{eq:fd_basic}) の 1 つ目は
+\begin{equation}
+  \frac{f(x_1) - f(x_0)}{h} = f'(x_0) + \frac{1}{2} f''(x_0) h + \cdots
+  \label{eq:fd_taylor}
+\end{equation}
+という Taylor 展開の表式からもわかるとおり $\mathcal{O}(h)$ に余計な項が出てくる。つまり、$f'(x_0)$ の表式としては $\mathcal{O}(h)$ の精度まで正しいということである。
+
+\begin{taskbox}
+関数 $f(x_n)$ の $x_0$ 周りでの Taylor 展開を元に、余計な項を消去して、以下の高次精度の数値微分公式を導出せよ。
+\begin{align}
+  f'(x_0) &= \frac{-\frac{1}{2} f(x_2) + 2 f(x_1) - \frac{3}{2} f(x_0)}{h} + \mathcal{O}(h^2) , \label{eq:fd_fwd3} \\
+  f'(x_0) &= \frac{-\frac{1}{12} f(x_2) + \frac{2}{3} f(x_1) - \frac{2}{3} f(x_{-1}) + \frac{1}{12} f(x_{-2})}{h} + \mathcal{O}(h^4) . \label{eq:fd_cen4}
+\end{align}
+\end{taskbox}
+
+暇な人は、上の公式をさらに高次の精度や、2 階以上の微分の場合についても調べてみよ。
+
+\kadai{Gauss--Legendre 求積法}\label{sec:kadai4}
+講義で紹介した Gauss--Legendre 求積法について考えよう。この方法は、被積分関数を直交多項式を用いて補間し、高精度に積分する方法である。特に、この方法では直交多項式として Legendre 多項式 $P_n(x)$ を用いる：
+\begin{equation}
+  P_n(x) = \frac{1}{2^n n!} \frac{d^n}{dx^n} \left[(x^2 - 1)^n\right] .
+  \label{eq:legendre}
+\end{equation}
+Gauss--Legendre 求積法は以下の公式として与えられる：
+\begin{equation}
+  \int_{-1}^{1} dx\, f(x) \approx \sum_{i=1}^{n} w_i f(x_i) .
+  \label{eq:gl_quad}
+\end{equation}
+ただし、$n$ は積分点の数、積分点 $x_i$ は $n$ 次の Legendre 多項式 $P_n(x)$ の $i$ 番目の零点（$P_n(x_i) = 0$ となる点のこと）であり、重み $w_i$ は以下の式で与えられる：
+\begin{equation}
+  w_i = \frac{2}{(1 - x_i^2)\left[P_n'(x_i)\right]^2} .
+  \label{eq:gl_weight}
+\end{equation}
+
+ここでは、被積分関数として、$(2n - 1)$ 次以下の多項式関数を考えよう。
+\begin{equation}
+  f(x) = \sum_{k=0}^{2n-1} a_k x^k .
+  \label{eq:gl_poly}
+\end{equation}
+この多項式は $n$ 次の Legendre 多項式を用いて、
+\begin{equation}
+  f(x) = P_n(x) g_{n-1}(x) + r_{n-1}(x) ,
+  \label{eq:gl_div}
+\end{equation}
+と書ける。ただし、$g_{n-1}(x)$ と $r_{n-1}(x)$ はそれぞれ高々 $(n - 1)$ 次の多項式関数である。
+
+\begin{taskbox}
+このとき、任意の $(2n - 1)$ 次以下の多項式 $f(x)$ に対して $n$ 点の厳密な求積を可能とするような積分点 $x_i$ の満たすべき条件 $P_n(x_i) = 0$ を導出せよ。ただし、Legendre 多項式の直交性 $\int_{-1}^{1} P_n(x) P_m(x)\, dx = [2 / (2n + 1)] \delta_{nm}$ は既知のものとして良い。
+\end{taskbox}
+
+さらに余裕のある人は、重み (\ref{eq:gl_weight}) を導出してみよう。
+
+\vspace{6mm}
+\needspace{12\baselineskip}
+\begin{center}
+  {\LARGE コーディング部門}
+\end{center}
+\vspace{1mm}
+
+\kadai{単振り子の大振幅周期と特異積分の数値計算}\label{sec:kadai5}
+長さ $l$ の糸につるされた質量 $m$ の単振り子を、鉛直下向きから初期角 $\theta_0$（$0 < \theta_0 < \pi$）だけ傾けて静かに放す。重力加速度を $g$ とすると、力学的エネルギー保存則から周期 $T(\theta_0)$ と微小振動の周期 $T_0 = 2\pi\sqrt{l / g}$ の比は
+\begin{equation}
+  \frac{T(\theta_0)}{T_0}
+  = \frac{\sqrt{2}}{\pi} \int_0^{\theta_0} \frac{d\theta}{\sqrt{\cos\theta - \cos\theta_0}}
+  \label{eq:pendulum_raw}
+\end{equation}
+で与えられる。被積分関数は上端 $\theta = \theta_0$ で発散するため、端点値を用いる台形則やシンプソン則はそのまま適用できない。半角の公式と $k = \sin(\theta_0 / 2)$ を用いた変数変換 $\sin(\theta / 2) = k \sin\varphi$（$0 \le \varphi \le \pi / 2$）を施すと、特異点を持たない完全楕円積分
+\begin{equation}
+  \frac{T(\theta_0)}{T_0}
+  = \frac{2}{\pi} \int_0^{\pi/2} \frac{d\varphi}{\sqrt{1 - k^2 \sin^2\varphi}}
+  \label{eq:pendulum_elliptic}
+\end{equation}
+に書き換えられる。
+
+\begin{taskbox}
+(1) $\theta_0 = \pi / 2$ に固定し、分割数 $N$ を変えながら（例：$N = 2^2, 2^3, \dots, 2^{10}$）、変換前の式 (\ref{eq:pendulum_raw}) に合成中点則を適用した結果と、変換後の式 (\ref{eq:pendulum_elliptic}) に合成台形則または合成シンプソン則を適用した結果を数値計算し、収束の速さを比較せよ（十分細かい分割による値を参照値として誤差をプロットするとよい）。
+\end{taskbox}
+
+\begin{taskbox}
+(2) 初期角 $\theta_0$ を $0 < \theta_0 \le 0.95\pi$ の範囲で変化させて $T(\theta_0) / T_0$ を数値計算し、小角近似 $1$ および 2 次の近似式 $1 + \theta_0^2 / 16$ と同じグラフに重ねてプロットせよ。あわせて、2 次近似の相対誤差が $1\%$ を超える初期角 $\theta_0$ を求めよ。
+\end{taskbox}
+
+\kadai{定積分の漸化式と数値的不安定性}\label{sec:kadai6}
+非負の整数 $n = 0, 1, 2, \dots$ に対して定義される定積分の列
+\begin{equation}
+  I_n = \int_0^1 \frac{x^n}{x + 5}\, dx
+  \label{eq:in_def}
+\end{equation}
+を考える。
+
+\begin{taskbox}
+(1) $I_0 = \ln(6/5)$ であること、および $n \ge 1$ に対して漸化式
+\begin{equation}
+  I_n + 5 I_{n-1} = \frac{1}{n}
+  \label{eq:in_rec}
+\end{equation}
+と不等式 $\frac{1}{6(n + 1)} \le I_n \le \frac{1}{5(n + 1)}$ が成り立つことを、同じノートブックのテキストブロックで示せ。
+\end{taskbox}
+
+\begin{taskbox}
+(2) 初期値 $I_0 = \ln(6/5)$ から前進漸化式 $I_n = \frac{1}{n} - 5 I_{n-1}$ で $n = 1, 2, \dots, 30$ を数値計算し、第7回で学んだ数値積分（合成シンプソン則など）で式 (\ref{eq:in_def}) を直接計算した値と比較せよ。項数が進むと数値解が破綻することを確認し、初期値の丸め誤差 $\varepsilon_0$ が前進計算でどのように増幅されるかを簡潔に説明せよ。
+\end{taskbox}
+
+誤差の爆発を回避するため、十分大きな整数 $M$ で $y_M = 0$ とおき、漸化式 (\ref{eq:in_rec}) を逆向きに解く方法（逆進漸化式）を考える：
+\begin{equation}
+  y_{n-1} = \frac{1}{5}\left(\frac{1}{n} - y_n\right) \qquad (n = M, M - 1, \dots, 1) .
+  \label{eq:in_bwd}
+\end{equation}
+
+\begin{taskbox}
+(3) 逆進漸化式 (\ref{eq:in_bwd}) を実装し、開始次数 $M$ を変えたとき（例：$M = 25, 30, 40, 50$）に $y_n$（$0 \le n \le 20$）が (2) の数値積分値と精度良く一致していくこと（また $y_0$ が $\ln(6/5)$ に一致すること）を確認せよ。さらに、逆進計算では $y_M = 0$ に伴う誤差がなぜ急速に減衰するのかを式を用いて簡潔に説明せよ。
+\end{taskbox}
+
+このように誤差が減衰する向きに漸化式を解く技法は、Bessel 関数など特殊関数の数値計算にも用いられている。
+
+\kadai{Richardson 加速}\label{sec:kadai7}
+円周率を与える次の無限級数を計算しよう\footnote{現代では、円周率の計算には Chudnovsky 級数が用いられるようである：
+\[
+  \frac{1}{\pi} = 12 \sum_{n=0}^{\infty} \frac{(-1)^n (6n)!}{(3n)!(n!)^3} \frac{13591409 + 545140134 n}{640320^{3n + 3/2}} .
+\]}。
+\begin{equation}
+  \frac{\pi^2}{6} = 1 + \frac{1}{2^2} + \frac{1}{3^2} + \cdots = \sum_{k=1}^{\infty} \frac{1}{k^2} = 1.6449340668482264\ldots
+  \label{eq:basel}
+\end{equation}
+級数の部分和を $S_n = \sum_{k=1}^{n} \frac{1}{k^2}$ とおき、級数の極限を $S_\infty = \lim_{n \to \infty} S_n$ とする。
+
+\begin{taskbox}
+(1) まずは、単純にこの級数の部分和を数値的に計算せよ。具体的には $n$ を $1$ から $10^7$ 程度まで変化させて、収束の遅さを確認せよ。マシンイプシロンの問題（情報落ち）があるので、級数の和をとる際には $k = 1$ からではなく、逆順に $k = n$ から $1$ まで足し上げるよう注意せよ。
+\end{taskbox}
+
+今、$S_n = S_\infty + c / n + \mathcal{O}(n^{-2})$（$c$ は定数）であることが示せる。同様の関係式 $S_{n+1} = S_\infty + c / (n + 1) + \mathcal{O}(n^{-2})$ から $c$ を消去すると、$S_\infty = (n + 1) S_{n+1} - n S_n + \mathcal{O}(n^{-2})$ となる。ここから、新しい数列
+\begin{equation}
+  S_n^{(1)} = (n + 1) S_{n+1}^{(0)} - n S_n^{(0)}
+  \label{eq:rich1}
+\end{equation}
+が定義できる。ただし、元の部分和 $S_n$ を $S_n^{(0)}$ と表した。新しい数列について $S_n^{(1)} = S_\infty + c^{(1)} / n^2 + \mathcal{O}(n^{-3})$（$c^{(1)}$ は定数）であることが示せて、$S_{n+1}^{(1)} = S_\infty + c^{(1)} / (n + 1)^2 + \mathcal{O}(n^{-3})$ から $c^{(1)}$ を消去すると、さらに新しい数列
+\begin{equation}
+  S_n^{(2)} = \frac{\left(1 + \frac{1}{n}\right)^2 S_{n+1}^{(1)} - S_n^{(1)}}{\left(1 + \frac{1}{n}\right)^2 - 1}
+  \label{eq:rich2}
+\end{equation}
+が定義できる。同様の操作を $m$ 回繰り返し、$S_n^{(m)}$ が得られる。
+\begin{equation}
+  S_n^{(m)} = \frac{\left(1 + \frac{1}{n}\right)^m S_{n+1}^{(m-1)} - S_n^{(m-1)}}{\left(1 + \frac{1}{n}\right)^m - 1}
+  \label{eq:richm}
+\end{equation}
+このように、$\mathcal{O}(n^{-1}), \mathcal{O}(n^{-2}), \dots, \mathcal{O}(n^{-m})$ の誤差を逐次相殺させてゆき、$S_n^{(m)}$ を構成することで、極限への収束が加速される（Richardson 加速）。
+
+\begin{taskbox}
+(2) $S_n^{(m)}$ を数値的に計算し、元の部分和 $S_n^{(0)}$ と比較して収束が加速されていることを確認せよ。
+\end{taskbox}
+
+\kadai{Romberg 積分}\label{sec:kadai8}
+数値積分の分割幅を細かくしていく列に対しても、課題 \ref{sec:kadai7} で扱った Richardson 加速を適用することができる。これを \textbf{Romberg 積分}という。講義で見た通り、適応求積法の $n$ ステップ目での積分区間の分割幅を $h_n$ とした合成台形則の数値積分 $I_{\mathrm{trap}}^n$ を考えよう。$n + 1$ ステップ目の分割幅を $h_{n+1} = h_n / 2$ とする。このとき、真の積分値 $I$ に対する $n + 1$ ステップ目の合成台形則の誤差 $\epsilon_{n+1} = I - I_{\mathrm{trap}}^{n+1}$ は、$\epsilon_{n+1} = (I_{\mathrm{trap}}^{n+1} - I_{\mathrm{trap}}^n) / 3 + \mathcal{O}(h_n^4)$ と表される。従って、$\mathcal{O}(h_n^2)$ の誤差項を消去した近似値は $I_{\mathrm{trap}}^{n+1} + (I_{\mathrm{trap}}^{n+1} - I_{\mathrm{trap}}^n) / 3$ と表される。ここから、新しい列
+\begin{equation}
+  R_n^{(1)} = R_{n+1}^{(0)} + \frac{R_{n+1}^{(0)} - R_n^{(0)}}{3} ,
+  \label{eq:romberg1}
+\end{equation}
+が定義できる。ただし、元の合成台形則の数値積分を $R_n^{(0)} \equiv I_{\mathrm{trap}}^n$ と再定義した。これは課題 \ref{sec:kadai7} と同じ Richardson 加速を分割幅の半減（誤差比 $2^2 = 4$）に適用したものである。同様の操作を $m$ 回繰り返すと、$\mathcal{O}(h_n^{2m})$ までの偶数次の誤差項を順次消去した公式
+\begin{equation}
+  R_n^{(m)} = \frac{4^m R_{n+1}^{(m-1)} - R_n^{(m-1)}}{4^m - 1}
+  \label{eq:rombergm}
+\end{equation}
+が得られる。このように、得られた $R_n^{(m)}$ は少ない回数の被積分関数の評価によって高精度の結果を与える。
+
+\begin{taskbox}
+以上の Romberg 積分のコードを実装し、適当な被積分関数に適用して合成台形則との収束の違いを確認せよ。
+\end{taskbox}
+
+\kadai{自由課題}\label{sec:kadai9}
+そのほかにも、講義で気になったことや、発展的な内容について自分で調べた結果を PDF にまとめたり、コードを実装したりしてもよい。
+
+\end{document}
