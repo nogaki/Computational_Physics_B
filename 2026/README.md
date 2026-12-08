@@ -21,5 +21,9 @@
 
 第11回の題材別ノートブックは[Lorenz系](week11/Lorenz.ipynb)、[二重振り子](week11/DoublePendulum.ipynb)、[分子動力学](week11/MolecularDynamics.ipynb)です。第13回は[波動方程式](week13/Wave.ipynb)と[Schrödinger方程式](week13/Schrodinger.ipynb)を使います。
 
+## レポート課題
+
+- 中間レポート：[PDF](report1/report1.pdf) / [LaTeXソース](report1/report1.tex)（2026/12/8出題、2026/12/29締切）
+
 元となる資料は[2025年度](../2025/)に保存しています。
 次の回を作成するときは、[共通テンプレート](../templates/beamer/README.md)を`2026/weekN/`へコピーして使います。
