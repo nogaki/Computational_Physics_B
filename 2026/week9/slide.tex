@@ -1,5 +1,6 @@
 % !TEX program = lualatex
-% Compile from 2026/week9; figures are reproduced by make_figures.py.
+% Compile from 2026/week9; PDF figures are reproduced by make_figures.py.
+% ising.jpg and onsager.jpg are taken from the 2025 week9 slides.
 \documentclass[12pt,aspectratio=43]{beamer}
 \input{../../templates/beamer/blue-lecture-theme.tex}
 \graphicspath{{figures/}}
@@ -9,10 +10,28 @@
 \definecolor{codevalue}{HTML}{7A3E9D}
 \definecolor{codebuiltin}{HTML}{006DB0}
 \definecolor{codestring}{HTML}{267348}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{spinup}{HTML}{ED7D31}
+\colorlet{spindown}{courseblue}
+\colorlet{flipmark}{red!75!black}
+\newcommand{\spingrid}{%
+  \foreach \k in {0,1,2}{%
+    \draw[ruleblue,line width=1.2pt] (-0.4,\k)--(2.4,\k);
+    \draw[ruleblue,line width=1.2pt] (\k,-0.4)--(\k,2.4);}}
+% #1: nine spins (+1/-1), row by row from the top left.
+\newcommand{\spinsites}[1]{%
+  \foreach \s [count=\n from 0] in {#1}{%
+    \pgfmathtruncatemacro{\x}{mod(\n,3)}%
+    \pgfmathtruncatemacro{\y}{2-div(\n,3)}%
+    \ifnum\s>0 \def\c{spinup}\else\def\c{spindown}\fi
+    \node[circle,fill=\c,inner sep=0pt,minimum size=5pt] at (\x,\y) {};}}
+\newcommand{\spinlattice}[1]{\spingrid\spinsites{#1}}
+\newcommand{\flipbox}[2]{\draw[flipmark,line width=1.2pt] (#1-0.27,#2-0.27) rectangle (#1+0.27,#2+0.27);}
 \newcommand{\code}[1]{{\codefont #1}}
 \lstdefinestyle{python}{
   language=Python,
-  basicstyle=\codefont\fontsize{12}{14}\selectfont,
+  basicstyle=\codefont\fontsize{11}{13}\selectfont,
   keywordstyle=\color{codebuiltin},
   keywordstyle=[2]\color{codebuiltin},
   morekeywords=[2]{print,range},
@@ -39,6 +58,11 @@
 \newenvironment{lessonbox}
   {\begin{beamercolorbox}[wd=\linewidth,sep=1.5mm]{lesson note}}
   {\end{beamercolorbox}\par}
+% Text hierarchy after the 2025 slides: lead line, body, small detail, blue note, key point.
+\newcommand{\lead}[1]{{\large #1\par}\vspace{2mm}}
+\newcommand{\detail}[1]{{\footnotesize\color{black!70}#1}}
+\newcommand{\bnote}[1]{{\footnotesize\color{courseblue}#1}}
+\newcommand{\key}[1]{{\centering\large\bfseries\color{courseblue}\underline{#1}\par}}
 
 \title{計算物理学B}
 \subtitle{第九回：モンテカルロ法2}
@@ -75,10 +99,10 @@
 
 \begin{frame}[t]{今日の内容}
   \begin{itemize}
-    \setlength{\itemsep}{3mm}
+    \setlength{\itemsep}{5mm}
     \item Metropolis法をIsing模型に適用する
-    \item スピン反転のエネルギー差と受理確率を計算する
-    \item 自己相関、熱平衡化、測定間隔を区別する
+    \item スピン反転のエネルギー差と採択確率を計算する
+    \item 自己相関と熱平衡化を理解する
     \item 磁化の温度依存性をシミュレーションする
   \end{itemize}
 \end{frame}
@@ -99,108 +123,178 @@
   \small 実行前に上から順にセルを動かし、乱数seedと計算回数を確認します。
 \end{frame}
 
-\begin{frame}[t]{Metropolis法：目標分布から標本を作る}
+\begin{frame}[t]{Metropolis法（復習）}
+  \lead{目標分布 $P(x)$ に従う標本を、Markov連鎖で作る}
   \begin{itemize}
-    \setlength{\itemsep}{2mm}
-    \item 目標分布 $P(x)$ の形は分かるが、そこから直接乱数を作れない場合を考える
-    \item 提案 $x'\sim q(x'|x)$ を作り、受理確率で次の状態を決める
+    \setlength{\itemsep}{4mm}
+    \item 現在の $x$ から、次の候補 $x'$ を提案する
+    \item 確率 $\alpha$ で採択して移動する\par
+      \detail{棄却なら $x$ に留まる}
   \end{itemize}
+  \vfill
   \[
-    a(x\to x')=\min\!\left(1,
-      \frac{P(x')q(x|x')}{P(x)q(x'|x)}\right)
+    \alpha(x\to x')=\min\!\left(1,\frac{P(x')}{P(x)}\right)
   \]
-  \begin{lessonbox}
-    対称な提案 $q(x'|x)=q(x|x')$ なら
-    $a=\min(1,P(x')/P(x))$。
-    熱平衡分布 $P\propto e^{-\beta H}$ では
-    $a=\min(1,e^{-\beta\Delta E})$。
-  \end{lessonbox}
+  \vfill
+  \key{熱平衡分布 $P\propto e^{-\beta H}$ では $\alpha=\min(1,e^{-\beta\Delta E})$}
 \end{frame}
 
 \begin{frame}[t]{Ising模型}
+  \lead{Ising模型：磁性体の基本的模型}
   \begin{columns}[T,onlytextwidth]
-    \column{0.61\textwidth}
+    \column{0.6\textwidth}
     \begin{itemize}
-      \setlength{\itemsep}{2mm}
-      \item 格子点ごとにスピン $s_i=\pm1$
-      \item 最近接相互作用 $J>0$ は平行スピンを好む
-      \item 外場 $h=0$、正方格子、周期境界を考える
+      \setlength{\itemsep}{5mm}
+      \item 各格子点にスピン $s_i=\pm1$\par
+        \detail{上向き・下向き。正方格子・周期境界}
+      \item 隣接スピンの相互作用 $J>0$\par
+        \detail{向きが同じなら $-J$、逆なら $+J$}
     \end{itemize}
-    \[
-      H=-J\sum_{\langle ij\rangle}s_i s_j
-        -h\sum_i s_i,
-      \qquad h=0
-    \]
-    \column{0.35\textwidth}
+    \column{0.38\textwidth}
     \centering
-    \renewcommand{\arraystretch}{1.6}
-    \begin{tabular}{c|c|c}
-      $+1$ & $+1$ & $-1$ \\
-      \hline
-      $+1$ & $-1$ & $-1$ \\
-      \hline
-      $-1$ & $+1$ & $+1$
-    \end{tabular}
-    \par\small スピン配位の一例
+    \begin{tikzpicture}[scale=0.8,every node/.style={font=\footnotesize}]
+      \spinlattice{1,1,-1,1,-1,-1,-1,1,1}
+      \node[above,xshift=-1mm] at (0.5,2) {$-J$};
+      \node[above,xshift=1mm] at (1.5,2) {$+J$};
+      \node[right] at (2,1.5) {$-J$};
+      \node[right] at (1,0.5) {$+J$};
+      \node[left] at (0,0.5) {$+J$};
+      \node[circle,fill=spinup,inner sep=0pt,minimum size=5pt,
+        label=right:$+1$] at (0.2,-0.95) {};
+      \node[circle,fill=spindown,inner sep=0pt,minimum size=5pt,
+        label=right:$-1$] at (1.5,-0.95) {};
+    \end{tikzpicture}
   \end{columns}
-  \vspace{1mm}
-  \small $k_{\rm B}$ はBoltzmann定数。計算では $J=k_{\rm B}=1$ とし、温度は $k_{\rm B}T/J$ で表す。
+  \vfill
+  {\centering
+  \begin{tikzpicture}[every node/.style={inner sep=1pt}]
+    \node (a) {$\displaystyle H=-J\sum_{\langle ij\rangle}s_i s_j$};
+    \node[right=2pt of a.east,anchor=west] (b) {$\displaystyle -\,h\sum_i s_i$};
+    \draw[courseblue,line width=1pt] (b.south west)--(b.south east);
+    \node[below=2pt of a.south,xshift=2.5mm,align=center,font=\footnotesize,text=courseblue] {最近接対に\\ついての和};
+    \node[below=2pt of b.south,align=center,font=\footnotesize,text=courseblue] {以下、磁場は\\0とする};
+  \end{tikzpicture}\par}
 \end{frame}
 
 \begin{frame}[t]{次元と相転移}
-  \begin{itemize}
-    \setlength{\itemsep}{3mm}
-    \item 1次元Ising模型：有限温度では長距離秩序を持たない
-    \item 2次元正方格子・$h=0$：厳密解があり、有限温度で相転移
-    \item 3次元以上：一般に厳密解は得られず、数値計算が重要
-  \end{itemize}
-  \begin{lessonbox}
-    2次元正方格子では
-    $\displaystyle \frac{k_{\rm B}T_c}{J}
-      =\frac{2}{\ln(1+\sqrt2)}\simeq2.269$。
-    $T<T_c$ で強磁性、$T>T_c$ で常磁性。
-  \end{lessonbox}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.72\textwidth}
+    \begin{itemize}
+      \setlength{\itemsep}{1.5mm}
+      \item 1次元：相転移なし\par
+        \detail{有限温度では長距離秩序を持たない}
+      \item 2次元：厳密解があり、相転移あり
+      \item 3次元以上：厳密解なし → 数値計算
+    \end{itemize}
+    \column{0.26\textwidth}
+    \centering
+    \includegraphics[height=12mm]{ising.jpg}\par
+    {\tiny Ernst Ising\par}
+    \vspace{0.5mm}
+    \includegraphics[height=12mm]{onsager.jpg}\par
+    {\tiny Lars Onsager\par}
+  \end{columns}
+  \vspace{-2mm}
+  {\centering
+    \begin{tikzpicture}[font=\small]
+      \draw[-Latex,line width=1.2pt] (0,0)--(5.4,0) node[right] {$T$};
+      \draw[line width=1.2pt] (2.4,-0.15)--(2.4,0.15);
+      \node[below] at (2.4,-0.1) {$T_c$};
+      \node[above,text=spinup] at (1.2,0.05) {強磁性};
+      \node[above,text=courseblue] at (3.9,0.05) {常磁性};
+      \node[below,font=\footnotesize] at (1.1,-0.1) {$\langle m\rangle\neq0$};
+      \node[below,font=\footnotesize] at (3.9,-0.1) {$\langle m\rangle=0$};
+    \end{tikzpicture}\par
+    \detail{$m$：1スピンあたりの磁化（次ページ）}\par}
+  \vfill
+  \key{2次元正方格子：$k_{\rm B}T_c/J\simeq2.269$}
 \end{frame}
 
 \begin{frame}[t]{配位の数と磁化}
-  \begin{itemize}
-    \setlength{\itemsep}{2mm}
-    \item $N$ 個のスピンの配位数は $2^N$。全配位の列挙は大規模系で困難
-    \item Monte Carlo法は熱平衡分布に従う配位を標本化する
-  \end{itemize}
+  \lead{系の状態は $N$ 個のスピンの組（配位）で表す}
+  {\centering $\{s_i\}=(s_1,s_2,\ldots,s_N)$\par}
+  \vfill
+  {\centering
+    \begin{tikzpicture}[scale=0.45]
+      \spinlattice{1,-1,1,-1,1,1,1,-1,-1}
+      \begin{scope}[shift={(3.8,0)}]\spinlattice{-1,-1,1,1,1,-1,1,1,-1}\end{scope}
+      \begin{scope}[shift={(7.6,0)}]\spinlattice{1,1,-1,-1,1,-1,-1,1,1}\end{scope}
+      \node at (10.9,1) {$\cdots$};
+    \end{tikzpicture}\par
+    \vspace{1mm}
+    \bnote{$2^N$ 通りの組み合わせ（計算量の爆発）}\par}
+  \vfill
   \[
-    m=\frac{1}{N}\sum_{i=1}^{N}s_i,
-    \qquad
-    \langle A\rangle=\sum_{\{s_i\}} P(\{s_i\})A(\{s_i\})
+    m(\{s_i\})=\frac{1}{N}\sum_{i=1}^{N}s_i
+    \qquad\text{\bnote{1スピンあたりの磁化}}
   \]
-  \begin{lessonbox}
-    有限系・$h=0$ では対称性により $\langle m\rangle=0$ になり得る。
-    秩序の大きさには $\langle|m|\rangle$ を使う。
-    $|\langle m\rangle|$ とは別の量。
-  \end{lessonbox}
+\end{frame}
+
+\begin{frame}[t]{期待値とモンテカルロ平均}
+  \lead{熱平衡での磁化の期待値}
+  \[
+    \langle m\rangle
+    =\frac{1}{Z}\sum_{\{s_i\}} m(\{s_i\})\,e^{-\beta H(\{s_i\})},
+    \qquad
+    Z=\sum_{\{s_i\}} e^{-\beta H(\{s_i\})}
+  \]
+  {\centering\detail{$Z$：分配関数。
+    $\sum_{\{s_i\}}=\sum_{s_1=\pm1}\sum_{s_2=\pm1}\cdots\sum_{s_N=\pm1}$ は $2^N$ 項の和}\par}
+  \vfill
+  \[
+    \approx\frac{1}{N_{\rm MC}}\sum_{k=1}^{N_{\rm MC}} m(\{s_i\}^{(k)})
+  \]
+  {\centering\detail{配位 $\{s_i\}^{(k)}$ はMetropolis法で $P\propto e^{-\beta H}$ に従うように作る}\par}
+  \vfill\vspace{-2.5mm}
+  \key{モンテカルロシミュレーションが有効}
 \end{frame}
 
 \begin{frame}[t]{1回のスピン反転}
-  格子点 $i$ のスピン $s_i$ を反転すると、4近傍との結合だけが変わる。
+  \lead{サイト $i$ を選び、$s_i$ を反転した配位を候補とする}
+  \vfill
+  {\centering
+    \begin{tikzpicture}[scale=0.62]
+      \spinlattice{1,-1,1,-1,-1,1,1,-1,-1}
+      \flipbox{1}{1}
+      \draw[-{Latex[length=3mm]},line width=2.5pt,courseblue] (3.1,1)--(4.6,1);
+      \begin{scope}[shift={(5.7,0)}]
+        \spingrid
+        \draw[flipmark,line width=2pt] (0,1)--(2,1) (1,0)--(1,2);
+        \spinsites{1,-1,1,-1,1,1,1,-1,-1}
+      \end{scope}
+    \end{tikzpicture}\par
+    \vspace{1mm}
+    \bnote{変わるのは4近傍との結合（赤）だけ}\par}
+  \vfill
   \[
     \Delta E=E_{\rm after}-E_{\rm before}
       =2J s_i\sum_{j\in\mathrm{nn}(i)}s_j
   \]
-  \vspace{-1mm}
-  \begin{itemize}
-    \setlength{\itemsep}{1.5mm}
-    \item $\Delta E<0$：確率1で受理
-    \item $\Delta E>0$：確率 $e^{-\beta\Delta E}$ で受理
-    \item $\beta=1/(k_{\rm B}T)$。周期境界では端から反対側へつなぐ
-  \end{itemize}
+  {\centering\detail{$\mathrm{nn}(i)$：$i$ の4近傍。周期境界では端から反対側へつなぐ}\par}
+\end{frame}
+
+\begin{frame}[t]{Ising模型のMetropolis法}
+  \begin{lessonbox}
+    \begin{enumerate}
+      \setlength{\itemsep}{2mm}
+      \item 反転させるサイト $i$ をランダムに選ぶ
+      \item 反転させた場合のエネルギー差を計算する\par
+        \detail{$\Delta E=2J s_i\sum_{j\in\mathrm{nn}(i)}s_j$}
+      \item 確率 $\alpha=\min(1,e^{-\beta\Delta E})$ で採択する\par
+        \detail{$\beta=1/k_{\rm B}T$。棄却なら元の配位のまま}\par
+        \bnote{エネルギーが下がる配位なら必ず採択\\
+          エネルギーが上がる配位でも一定の確率で採択}
+    \end{enumerate}
+  \end{lessonbox}
+  \vfill
   \[
-    P_{\rm acc}=\min(1,e^{-\beta\Delta E})
+    \{s_i\}^{(1)}\to\{s_i\}^{(2)}\to\cdots\to\{s_i\}^{(N_{\rm MC})}
   \]
+  {\centering\bnote{繰り返して配位の列を作る}\par}
 \end{frame}
 
 \begin{frame}[t,fragile]{Metropolis更新}
-  \small 一様にサイトを選び、$\Delta E$ と $P_{\rm acc}$ で反転を決める。
-  \vspace{1mm}
+  \lead{一様にサイトを選び、$\Delta E$ と $\alpha$ で反転を決める}
   \begin{lstlisting}
 i, j = rng.integers(L, size=2)
 dE = flip_energy_change(S, i, j)
@@ -211,113 +305,130 @@ if not accept:
 if accept:
     S[i, j] *= -1
   \end{lstlisting}
-  \small 1回は1試行。慣例的に $L^2$ 試行を1 Monte Carlo sweepと呼ぶ。
+  \vfill
+  \detail{1回は1試行。$L^2$ 試行を1 sweepと呼ぶ。計算では $J=k_{\rm B}=1$。}
 \end{frame}
 
 \begin{frame}[t]{自己相関}
-  Markov連鎖が作る配位は、隣接する時刻で似ていることがある。
+  \lead{積分に用いる標本は互いに独立である必要がある}
   \[
-    C_A(\ell)=\frac{\langle(A_t-\langle A\rangle)
-      (A_{t+\ell}-\langle A\rangle)\rangle}
-      {\langle(A_t-\langle A\rangle)^2\rangle}
+    \langle m\rangle\approx\frac{1}{N_{\rm MC}}\sum_{k=1}^{N_{\rm MC}} m(\{s_i\}^{(k)})
   \]
-  \begin{itemize}
-    \setlength{\itemsep}{2mm}
-    \item 相関の強い測定値を、独立標本として誤差評価してはいけない
-    \item 転移点近くでは相関時間が長くなりやすい
-    \item 受理率は自己相関時間そのものではない
-  \end{itemize}
+  \vfill
+  スピンを1つ反転させるだけでは、独立な配位とは言えない\par
+  \smallskip
+  {\centering
+    \begin{tikzpicture}[scale=0.36]
+      \spinlattice{1,-1,1,-1,-1,1,1,-1,-1}
+      \draw[-Latex,line width=1.2pt,courseblue] (2.8,1)--(4.2,1);
+      \begin{scope}[shift={(5,0)}]\spinlattice{1,-1,1,-1,1,1,1,-1,-1}\flipbox{1}{1}\end{scope}
+      \draw[-Latex,line width=1.2pt,courseblue] (7.8,1)--(9.2,1);
+      \begin{scope}[shift={(10,0)}]\spinlattice{1,-1,-1,-1,1,1,1,-1,-1}\flipbox{2}{2}\end{scope}
+    \end{tikzpicture}\par}
+  \vfill
+  生成された配位の列が互いに関係する現象 → \textcolor{courseblue}{\textbf{自己相関}}
+  \vfill
+  \vspace{4mm}
 \end{frame}
 
-\begin{frame}[t]{熱平衡化と測定間隔は別}
-  \begin{columns}[T,onlytextwidth]
-    \column{0.48\textwidth}
-    \textbf{バーンイン}
-    \begin{itemize}
-      \item 初期配位の影響を減らす
-      \item 先頭の区間を測定から除く
-      \item 収束の確認は別途必要
-    \end{itemize}
-    \column{0.48\textwidth}
-    \textbf{自己相関への対処}
-    \begin{itemize}
-      \item 平衡後の系列から $C_A(\ell)$ を調べる
-      \item 測定を間引いても独立とは限らない
-      \item 推定した相関時間と有効標本数を使う
-    \end{itemize}
-  \end{columns}
+\begin{frame}[t]{自己相関を避ける}
+  \lead{自己相関を避けるため、一定の試行をスキップする}
   \vspace{2mm}
-  \begin{lessonbox}
-    $L^2/\langle\mathrm{accept}\rangle$ は「全サイトが一度ほど受理される」粗い目安。
-    独立配位の間隔を与える式ではない。
-  \end{lessonbox}
+  \begin{itemize}
+    \setlength{\itemsep}{2mm}
+    \item 系のサイト数 $N$
+    \item 採択確率の平均 $\langle\alpha\rangle$
+  \end{itemize}
+  \vspace{2mm}
+  より、$N/\langle\alpha\rangle$ 試行程度で系全体のスピンが更新される\par
+  \vspace{2mm}
+  {\centering\bnote{→ ほぼ独立な配位}\par}
+  \vfill
+  \key{$N/\langle\alpha\rangle$ 試行ごとの配位を積分に用いる}
+  \vfill
+  \detail{最初の区間は初期配位の影響が残るので捨てる（熱平衡化、後述）。}
 \end{frame}
 
 \begin{frame}[t]{低温でのスピン配位}
   \centering
-  \includegraphics[width=0.54\linewidth]{ising_snapshots.pdf}
-
-  \small $L=20$、$k_{\rm B}T/J=1.8$、ランダムな初期配位。
-  \quad 1試行ごとに1サイトを選ぶ。
+  \includegraphics[height=48mm]{ising_snapshots.pdf}\par
+  \vfill
+  \detail{$L=20$、$k_{\rm B}T/J=1.8$、ランダムな初期配位。1試行ごとに1サイトを選ぶ。}
 \end{frame}
 
 \begin{frame}[t]{臨界温度付近の磁化系列}
   \centering
-  \includegraphics[width=0.88\linewidth]{magnetization_trace.pdf}
-
-  \small $L=20$、$k_{\rm B}T/J=2.2$。破線は例示的なバーンイン境界であり、
-  平衡到達を証明する印ではない。
+  \begin{tikzpicture}
+    \node[anchor=south west,inner sep=0] (fig)
+      {\includegraphics[width=0.92\linewidth]{magnetization_trace.pdf}};
+    \begin{scope}[x={(fig.south east)},y={(fig.north west)},
+        font=\scriptsize,text=courseblue,
+        every node/.style={fill=white,fill opacity=0.85,text opacity=1,inner sep=1pt}]
+      \node[align=left,anchor=west] (eq) at (0.40,0.36)
+        {初期状態の影響が消える\\＝熱平衡化};
+      \draw[-Latex,courseblue,thick] (eq.west)--(0.17,0.80);
+      \node[align=left,anchor=west] (ac) at (0.40,0.21)
+        {ゆっくりした揺らぎが続く\\→ 自己相関};
+      \draw[-Latex,courseblue,thick] (ac.east)--(0.79,0.24);
+    \end{scope}
+  \end{tikzpicture}\par
+  \vfill
+  \detail{$L=20$、$k_{\rm B}T/J=2.2$。破線は例示的なバーンイン境界で、平衡到達を証明する印ではない。}
 \end{frame}
 
 \begin{frame}[t]{2次元Ising模型の自発磁化}
-  \begin{itemize}
-    \item 無限正方格子、外場ゼロでの自発磁化
-  \end{itemize}
+  \lead{無限正方格子・外場ゼロの厳密解}
   \[
     m(T)=\left[1-\sinh^{-4}\!\left(\frac{2J}{k_{\rm B}T}\right)\right]^{1/8},
     \qquad m(T\ge T_c)=0
   \]
-  \begin{lessonbox}
-    $T_c$ は $k_{\rm B}T_c/J=2/\ln(1+\sqrt2)$。
-    有限サイズでは磁化の変化が丸まり、臨界点の非解析性は現れない。
-  \end{lessonbox}
+  {\centering\detail{$k_{\rm B}T_c/J=2/\ln(1+\sqrt2)\simeq2.269$}\par}
+  \vfill
+  \begin{itemize}
+    \setlength{\itemsep}{2mm}
+    \item 有限サイズでは磁化の変化が丸まる\par
+      \detail{臨界点の非解析性は現れない}
+    \item 有限系・$h=0$ では対称性により $\langle m\rangle=0$ になり得る\par
+      \textcolor{courseblue}{→ 秩序の大きさは $\langle|m|\rangle$ で測る}
+  \end{itemize}
 \end{frame}
 
 \begin{frame}[t]{有限格子の磁化を測る}
   \centering
-  \includegraphics[width=0.78\linewidth]{ising_magnetization.pdf}
-
-  \small $L=20$ の有限時間推定値は、統計揺らぎと有限サイズ効果を含む。
-  \quad 臨界点の精密推定には使わない。
+  \includegraphics[width=0.8\linewidth]{ising_magnetization.pdf}\par
+  \vfill
+  \detail{$L=20$ の有限時間推定値は、統計揺らぎと有限サイズ効果を含む。\\
+    臨界点の精密推定には使わない。}
 \end{frame}
 
 \begin{frame}[t]{演習：磁化の揺らぎと比熱}
-  温度ごとに平衡後の標本を集め、次を求める。
+  \lead{温度ごとに平衡後の標本を集め、次を求める}
   \begin{itemize}
-    \setlength{\itemsep}{2mm}
+    \setlength{\itemsep}{4mm}
     \item 磁化の二乗平均 $\langle m^2\rangle$
     \item 1スピンあたりの比熱
+      \[
+        \frac{C_V}{N}=\frac{\beta^2}{N}
+           \left(\langle H^2\rangle-\langle H\rangle^2\right)
+      \]
   \end{itemize}
-  \[
-    \frac{C_V}{N}=\frac{\beta^2}{N}
-       \left(\langle H^2\rangle-\langle H\rangle^2\right)
-  \]
+  \vfill
   \begin{lessonbox}
-    $m$ の平均、$|m|$ の平均、$m^2$ の平均は異なる。
+    \small $m$ の平均、$|m|$ の平均、$m^2$ の平均は異なる。
     エネルギー $H$ は全系の値として分散を計算し、最後に $N$ で割る。
   \end{lessonbox}
 \end{frame}
 
 \begin{frame}[t]{実習の進め方}
   \begin{enumerate}
-    \setlength{\itemsep}{2.5mm}
+    \setlength{\itemsep}{5mm}
     \item seedを固定して $L=20$ の更新系列を実行する
     \item $m$ と $|m|$ を並べ、初期区間の影響を見る
     \item 複数温度で $\langle|m|\rangle$ を推定する
     \item $\langle m^2\rangle$ と比熱のセルを埋める
   \end{enumerate}
-  \vspace{2mm}
-  \small コードの試行回数を短くすると、実行は速くなるが統計誤差は大きくなる。
+  \vfill
+  \detail{試行回数を短くすると、実行は速くなるが統計誤差は大きくなる。}
 \end{frame}
 
 \end{document}
