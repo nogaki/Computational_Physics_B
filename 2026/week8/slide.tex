@@ -251,7 +251,6 @@
     \item \textbf{既約性：} 連鎖が可能な状態を行き来できる。
     \item \textbf{非周期性：} 状態への再訪時刻が周期的に固定されない。
   \end{itemize}
-  \small 連続状態では、到達可能性は確率密度の台や提案分布で考えます。
 \end{frame}
 
 \begin{frame}[t]{詳細つり合い}
@@ -268,27 +267,17 @@
 \end{frame}
 
 \begin{frame}[t]{メトロポリス法}
-  提案分布$q(x'\mid x)$から次の候補$x'$を生成し、確率
-  \[
-    \alpha(x\to x')=\min\!\left(1,\frac{P(x')q(x\mid x')}{P(x)q(x'\mid x)}\right)
-  \]
-  で採択します。
+  目標分布を$P(x)\propto e^{-S(x)}$と書きます。
   \begin{enumerate}
-    \item 候補を提案する。
-    \item 0から1の一様乱数と採択確率を比べる。
+    \item 乱数$\Delta x$を用いて、$x'=x+\Delta x$を次の候補として提案する。
+    \item 確率
+      \[
+        \alpha(x\to x')=\min\!\left(1,\frac{P(x')}{P(x)}\right)
+        =\min\!\left(1,e^{S(x)-S(x')}\right)
+      \]
+      で採択する。
     \item 採択なら移動し、棄却なら現在の状態に留まる。
   \end{enumerate}
-\end{frame}
-
-\begin{frame}[t]{対称な提案分布}
-  $q(x'\mid x)=q(x\mid x')$なら、採択確率は
-  \[
-    \alpha(x\to x')=\min\!\left(1,\frac{P(x')}{P(x)}\right)
-  \]
-  です。$P(x)\propto e^{-S(x)}$と書けば
-  \[
-    \alpha(x\to x')=\min\!\left(1,e^{S(x)-S(x')}\right).
-  \]
   \begin{itemize}
     \item 目標分布が高い側への提案は必ず採択します。
     \item 低い側への提案も、確率的に採択して探索を続けます。
