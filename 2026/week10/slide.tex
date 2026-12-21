@@ -73,16 +73,6 @@
   {\small 10/20は出張で休講。11/6（金）は火曜授業の振替。\par}
 \end{frame}
 
-\begin{frame}[t]{今日の内容}
-  \begin{itemize}
-    \setlength{\itemsep}{2.5mm}
-    \item Euler法、Runge--Kutta法（RK2・RK4）
-    \item 連立1階方程式と2階運動方程式
-    \item 陽解法・陰解法と硬い方程式
-    \item 適応刻み幅制御と単振り子の実習
-  \end{itemize}
-\end{frame}
-
 \begin{frame}[t]{Notebookを開く}
   \begin{itemize}
     \setlength{\itemsep}{2.5mm}
@@ -120,9 +110,9 @@
     \hline
     方法 & 1ステップの局所誤差 & 大域誤差 \\
     \hline
-    Euler & $\mathcal{O}(h^2)$ & $\mathcal{O}(h)$ \\
-    RK2 & $\mathcal{O}(h^3)$ & $\mathcal{O}(h^2)$ \\
-    RK4 & $\mathcal{O}(h^5)$ & $\mathcal{O}(h^4)$ \\
+    Euler法 & $\mathcal{O}(h^2)$ & $\mathcal{O}(h)$ \\
+    2次Runge--Kutta法 & $\mathcal{O}(h^3)$ & $\mathcal{O}(h^2)$ \\
+    4次Runge--Kutta法 & $\mathcal{O}(h^5)$ & $\mathcal{O}(h^4)$ \\
     \hline
   \end{tabular}
   \end{center}
@@ -131,6 +121,8 @@
 \end{frame}
 
 \begin{frame}[t]{Euler法}
+  刻み幅を $h$、$n$ ステップ目の時刻を $t_n=t_0+nh$、
+  その数値解を $x_n\approx x(t_n)$ とする。
   Taylor展開を1次まで使うと
   \[
     x(t+h)=x(t)+h\frac{dx}{dt}+\mathcal{O}(h^2).
@@ -139,23 +131,38 @@
   \[
     x_{n+1}=x_n+h f(x_n,t_n)
   \]
+  \vspace{-4mm}
   \begin{itemize}
     \setlength{\itemsep}{1mm}
-    \item 毎ステップで始点の傾きを使う陽解法
-    \item 大域誤差は刻み幅 $h$ に比例する
+    \item 1ステップで捨てた $\mathcal{O}(h^2)$ の項が局所誤差
+    \item 時間 $T$ 進むには $T/h$ ステップかかるので、大域誤差は
+      $(T/h)\cdot\mathcal{O}(h^2)=\mathcal{O}(h)$
   \end{itemize}
 \end{frame}
 
-\begin{frame}[t]{刻み幅を変える}
-  \centering
-  \includegraphics[width=0.78\linewidth]{ode_methods.pdf}
-
-  \small $dx/dt=-x^3+\sin t$、$x(0)=0$。
-  N=15の各手法を、RK4・N=2000の数値解と比較。
+\begin{frame}[t]{中点法：2次Runge--Kutta法の導出}
+  $x'=dx/dt$ と書く。Taylor展開を2次まで使うと
+  \[
+    x(t+h)=x(t)+hx'(t)+\frac{h^2}{2}x''(t)+\mathcal{O}(h^3).
+  \]
+  中点 $t+h/2$ での傾きを展開すると
+  \[
+    x'(t+h/2)=x'(t)+\frac{h}{2}x''(t)+\mathcal{O}(h^2)
+  \]
+  なので、$h$ 倍して代入すると
+  \[
+    x(t+h)=x(t)+hx'(t+h/2)+\mathcal{O}(h^3).
+  \]
+  中点の傾きを使えば、2次の項まで一致する。
 \end{frame}
 
 \begin{frame}[t]{中点法：2次Runge--Kutta法}
-  始点の傾きと、その傾きで予測した中点の傾きを使う。
+  前ページで得た
+  \[
+    x(t+h)=x(t)+hx'(t+h/2)+\mathcal{O}(h^3)
+  \]
+  で、中点の傾き $x'(t+h/2)=f(x(t+h/2),t+h/2)$ のうち、
+  未知の $x(t+h/2)$ をEuler法で予測する。
   \[
     \begin{aligned}
       k_1&=h f(x_n,t_n),\\
@@ -165,13 +172,34 @@
   \]
   \begin{itemize}
     \setlength{\itemsep}{1.5mm}
-    \item 中点で傾きを評価する
-    \item 局所誤差 $\mathcal{O}(h^3)$、大域誤差 $\mathcal{O}(h^2)$
+    \item 予測の誤差 $\mathcal{O}(h^2)$ は $h$ 倍されるので、局所誤差は $\mathcal{O}(h^3)$
+    \item 大域誤差は $(T/h)\cdot\mathcal{O}(h^3)=\mathcal{O}(h^2)$
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[t]{4次Runge--Kutta法の導出}
+  $dx/dt=x'$ を $t$ から $t+h$ まで積分すると
+  \[
+    x(t+h)=x(t)+\int_t^{t+h}x'(s)\,ds.
+  \]
+  第7回のシンプソン則で積分を近似すると
+  \[
+    x(t+h)=x(t)+\tfrac{h}{6}[x'(t)+4x'(t+h/2)+x'(t+h)]+\mathcal{O}(h^5).
+  \]
+  \begin{itemize}
+    \setlength{\itemsep}{1mm}
+    \item 中点の傾きは2通りに予測し、半分ずつ使う
+    \item 終点の傾きは、中点の傾きで予測した終点で評価する
+    \item 予測の誤差は打ち消し合い、局所誤差は $\mathcal{O}(h^5)$（Taylor展開で確認できる）
   \end{itemize}
 \end{frame}
 
 \begin{frame}[t]{4次Runge--Kutta法}
-  始点、中点2回、終点で傾きを評価し、重み付けして平均する。
+  前ページで得た
+  \[
+    x(t+h)=x(t)+\tfrac{h}{6}[x'(t)+4x'(t+h/2)+x'(t+h)]+\mathcal{O}(h^5)
+  \]
+  の各傾きを、順に予測して求める。
   \[
     \begin{aligned}
       k_1&=h f(x_n,t_n),\\
@@ -183,26 +211,37 @@
   \]
   \begin{itemize}
     \setlength{\itemsep}{1mm}
-    \item 局所誤差 $\mathcal{O}(h^5)$、大域誤差 $\mathcal{O}(h^4)$
-    \item 物理系の初期値問題でよく使われる陽解法
+    \item 局所誤差 $\mathcal{O}(h^5)$、大域誤差 $(T/h)\cdot\mathcal{O}(h^5)=\mathcal{O}(h^4)$
   \end{itemize}
+\end{frame}
+
+\begin{frame}[t]{刻み幅を変える}
+  \centering
+  \includegraphics[width=0.8\linewidth]{ode_methods.pdf}
+
+  \small $dx/dt=-x^3+\sin t$、$x(0)=0$、刻み幅 $h=10/N$。\\
+  灰色は4次Runge--Kutta法・$N=2000$ の解。
 \end{frame}
 
 \begin{frame}[t]{刻み幅と大域誤差}
   \centering
-  \includegraphics[width=0.73\linewidth]{ode_order.pdf}
+  \includegraphics[width=0.8\linewidth]{ode_order.pdf}
 
   \small $x'=-x$、$x(0)=1$ を $t=1$ まで解き、厳密解と比較。
   誤差が $h$ の何乗で減るかを対数軸で示す。
 \end{frame}
 
 \begin{frame}[t]{連立1階常微分方程式}
+  \vspace{3mm}
   $N$変数の連立系をベクトルでまとめる。
+  \vspace{2mm}
   \[
     \frac{dx_i}{dt}=f_i(x_1,\ldots,x_N,t),\qquad
     \frac{d\mathbf{x}}{dt}=\mathbf{f}(\mathbf{x},t)
   \]
+  \vspace{2mm}
   Euler法・RK2法・RK4法はベクトルの各成分に同じ形で適用できる。
+  \vspace{6mm}
   \begin{lessonbox}
     例：$\dot{x}=xy-x$、
     $\dot{y}=y-xy+\sin^2 t$。状態を
@@ -224,6 +263,140 @@
   \begin{lessonbox}
     $2N$元の1階連立ODEになり、これまでの積分法をそのまま使える。
   \end{lessonbox}
+\end{frame}
+
+\begin{frame}[t]{陽解法と陰解法}
+  \vspace{3mm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \textbf{前進Euler法（陽）}
+    \[
+      x_{n+1}=x_n+h f(x_n,t_n)
+    \]
+    既知の値 $x_n$ だけで次の値を計算。
+    \column{0.48\textwidth}
+    \textbf{後退Euler法（陰）}
+    \[
+      x_{n+1}=x_n+h f(x_{n+1},t_{n+1})
+    \]
+    次の値を含む方程式を解いて更新。
+  \end{columns}
+  \vspace{8mm}
+  \begin{itemize}
+    \setlength{\itemsep}{2.5mm}
+    \item 陽解法は簡単だが、刻み幅に安定性の制限がある
+    \item 陰解法は各ステップの計算が増えるが、硬い系で安定になりやすい
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[t]{硬い方程式の例}
+  \[
+    \frac{dx}{dt}=-cx,\quad c\gg1,\quad x(0)=1,
+    \qquad x(t)=e^{-ct}.
+  \]
+  短い時間で急減衰する。陽Euler法 $x_{n+1}=x_n+hf(x_n,t_n)$ に $f(x,t)=-cx$ を代入すると
+  \[
+    x_{n+1}=x_n-chx_n=(1-ch)x_n.
+  \]
+  数値解が減衰するには
+  \[
+    |1-ch|<1\quad\Longleftrightarrow\quad 0<h<\frac{2}{c}.
+  \]
+  \small 安定性は数値誤差が増幅しない条件。解析解への近さ（精度）とは別。
+\end{frame}
+
+\begin{frame}[t]{硬い方程式：陽Euler法}
+  \centering
+  \includegraphics[width=0.8\linewidth]{stiff_euler.pdf}
+
+  \small $c=15$、$0\le t\le1$。$h=1/4$ は安定条件を満たさず、数値解が発散する。
+\end{frame}
+
+\begin{frame}[t]{硬い方程式：RK4法}
+  \centering
+  \includegraphics[width=0.8\linewidth]{stiff_rk4.pdf}
+
+  \small 高次法でも安定条件がある。$h=1/4$ ではこの問題に対して発散する。
+\end{frame}
+
+\begin{frame}[t]{後退Euler法の安定性}
+  \vspace{3mm}
+  後退Euler法 $x_{n+1}=x_n+hf(x_{n+1},t_{n+1})$ に $f(x,t)=-cx$ を代入すると
+  \[
+    x_{n+1}=x_n-chx_{n+1}
+    \quad\Longrightarrow\quad
+    x_{n+1}=\frac{x_n}{1+ch}.
+  \]
+  \vspace{4mm}
+  \begin{itemize}
+    \setlength{\itemsep}{2.5mm}
+    \item $c,h>0$ なら増幅率 $1/(1+ch)$ は0と1の間
+    \item どの正の $h$ でも解は発散しない
+    \item 大きな $h$ では安定でも精度は悪くなり得る
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[t]{硬い方程式：陰Euler法}
+  \centering
+  \includegraphics[width=0.8\linewidth]{stiff_backward.pdf}
+
+  \small 全ての刻み幅で数値解は安定。ただし大きな刻み幅では厳密解の急減衰を捉えない。
+\end{frame}
+
+\begin{frame}[t]{適応刻み幅制御：目的}
+  刻み幅 $h$ を一定にすると、解が急に変わる所に合わせて $h$ を小さく選ぶ必要がある。
+  すると、解が緩やかに変わる所では必要以上に細かく刻むことになる。
+  \vspace{2mm}
+  \begin{lessonbox}
+    目的：各ステップの誤差を許容値 $\varepsilon$ 以下に保ちながら、ステップ数を減らす。
+    そのために、解の変化に合わせて $h$ を自動で変える。
+  \end{lessonbox}
+  \vspace{2mm}
+  各ステップで次を繰り返す。
+  \begin{enumerate}
+    \setlength{\itemsep}{1mm}
+    \item 今の $h$ で進めたときの誤差 $e$ を見積もる
+    \item $e$ と $\varepsilon$ を比べ、このステップを採用するか決める
+    \item $e$ から次の刻み幅を決める
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}[t]{適応刻み幅制御：誤差の見積もり}
+  手順1。真の解は未知なので、刻み幅 $h$ で1回進めた解 $x_h$ と、$h/2$ で2回進めた解 $x_{h/2}^{(2)}$ を比べて誤差を見積もる。
+  RK4の局所誤差を $Ch^5$（短い区間で $C$ はほぼ一定）、真の値を $x$ とすると
+  \[
+    x_h\simeq x+Ch^5,\qquad
+    x_{h/2}^{(2)}\simeq x+2C\left(\tfrac{h}{2}\right)^5=x+\frac{Ch^5}{16}.
+  \]
+  差をとると未知の $x$ が消え、$x_{h/2}^{(2)}$ の誤差 $e$ が求まる。
+  \[
+    x_h-x_{h/2}^{(2)}\simeq\frac{15}{16}Ch^5
+    \quad\Longrightarrow\quad
+    e=\frac{Ch^5}{16}\simeq\frac{|x_{h/2}^{(2)}-x_h|}{15}.
+  \]
+  \small $p$ 次の方法では局所誤差が $h^{p+1}$ に比例するので、割る数は $2^p-1$。
+\end{frame}
+
+\begin{frame}[t]{適応刻み幅制御：刻み幅の更新}
+  手順2。前ページの誤差 $e$ を許容値 $\varepsilon$ と比べる。
+  \begin{itemize}
+    \setlength{\itemsep}{1.5mm}
+    \item $e>\varepsilon$：このステップは捨て、刻み幅を縮めて再計算
+    \item $e\le\varepsilon$：$x_{h/2}^{(2)}$ を採用して $t+h$ へ進む
+  \end{itemize}
+  手順3。どちらの場合も、$e\propto h^5$ から $e=\varepsilon$ となる刻み幅を次に使う。
+  \[
+    h_{\text{new}}=0.9\,h\left(\frac{\varepsilon}{e}\right)^{1/5}
+  \]
+  \small 0.9は余裕をもたせる安全係数。急な変化を避けるため、倍率は0.2〜2倍に制限する。
+  ここでは局所絶対誤差を使う。
+\end{frame}
+
+\begin{frame}[t]{適応刻み幅の例}
+  \centering
+  \includegraphics[width=0.86\linewidth]{adaptive_rk4.pdf}
+
+  \small 許容誤差 $10^{-5}$。左：参照解と採用点。右：推定誤差に応じて変わる刻み幅。
 \end{frame}
 
 \begin{frame}[t]{実習：単振り子}
@@ -252,127 +425,15 @@
   \]
 \end{frame}
 
-\begin{frame}[t]{陽解法と陰解法}
-  \begin{columns}[T,onlytextwidth]
-    \column{0.48\textwidth}
-    \textbf{前進Euler法（陽）}
-    \[
-      x_{n+1}=x_n+h f(x_n,t_n)
-    \]
-    既知の値 $x_n$ だけで次の値を計算。
-    \column{0.48\textwidth}
-    \textbf{後退Euler法（陰）}
-    \[
-      x_{n+1}=x_n+h f(x_{n+1},t_{n+1})
-    \]
-    次の値を含む方程式を解いて更新。
-  \end{columns}
-  \vspace{3mm}
-  \begin{itemize}
-    \setlength{\itemsep}{1mm}
-    \item 陽解法は簡単だが、刻み幅に安定性の制限がある
-    \item 陰解法は各ステップの計算が増えるが、硬い系で安定になりやすい
-  \end{itemize}
-\end{frame}
-
-\begin{frame}[t]{硬い方程式の例}
-  \[
-    \frac{dx}{dt}=-cx,\quad c\gg1,\quad x(0)=1,
-    \qquad x(t)=e^{-ct}.
-  \]
-  短い時間で急減衰する。陽Euler法は
-  \[
-    x_{n+1}=(1-ch)x_n.
-  \]
-  数値解が減衰するには
-  \[
-    |1-ch|<1\quad\Longleftrightarrow\quad 0<h<\frac{2}{c}.
-  \]
-  \small 安定性は数値誤差が増幅しない条件。解析解への近さ（精度）とは別。
-\end{frame}
-
-\begin{frame}[t]{硬い方程式：陽Euler法}
-  \centering
-  \includegraphics[width=0.78\linewidth]{stiff_euler.pdf}
-
-  \small $c=15$、$0\le t\le1$。$h=1/4$ は安定条件を満たさず、数値解が発散する。
-\end{frame}
-
-\begin{frame}[t]{硬い方程式：RK4法}
-  \centering
-  \includegraphics[width=0.78\linewidth]{stiff_rk4.pdf}
-
-  \small 高次法でも安定条件がある。$h=1/4$ ではこの問題に対して発散する。
-\end{frame}
-
-\begin{frame}[t]{後退Euler法の安定性}
-  硬い方程式 $\dot{x}=-cx$ に代入すると
-  \[
-    x_{n+1}=\frac{x_n}{1+ch}.
-  \]
-  \begin{itemize}
-    \setlength{\itemsep}{1.5mm}
-    \item $c,h>0$ なら増幅率 $1/(1+ch)$ は0と1の間
-    \item どの正の $h$ でも解は発散しない
-    \item 大きな $h$ では安定でも精度は悪くなり得る
-  \end{itemize}
-\end{frame}
-
-\begin{frame}[t]{硬い方程式：陰Euler法}
-  \centering
-  \includegraphics[width=0.78\linewidth]{stiff_backward.pdf}
-
-  \small 全ての刻み幅で数値解は安定。ただし大きな刻み幅では厳密解の急減衰を捉えない。
-\end{frame}
-
-\begin{frame}[t]{適応刻み幅制御}
-  RK4の刻み幅 $h$ を1回使う解と、$h/2$ を2回使う解を比べる。
-  \[
-    e\simeq\frac{|x_{h/2}^{(2)}-x_h|}{2^4-1}
-      =\frac{|x_{h/2}^{(2)}-x_h|}{15}
-  \]
-  \begin{itemize}
-    \setlength{\itemsep}{1.5mm}
-    \item 誤差が許容値より大きければ刻み幅を縮めて再計算
-    \item 十分小さければ2つの半ステップ解を採用
-    \item 誤差が $h^5$ に比例するので刻み幅更新は5乗根に比例
-  \end{itemize}
-  \small ここでは局所絶対誤差を使う。相対誤差を含む制御はSciPyのソルバーで扱う。
-\end{frame}
-
-\begin{frame}[t]{適応刻み幅の例}
-  \centering
-  \includegraphics[width=0.86\linewidth]{adaptive_rk4.pdf}
-
-  \small 左：一定刻み幅の参照解と採用点。右：推定誤差に応じて変わる刻み幅。
-\end{frame}
-
-\begin{frame}[t,fragile]{SciPyのsolve\_ivp}
-  実用ではSciPyの初期値問題ソルバーも使える。
-  右辺関数は \code{fun(t, y)} の順に引数を取る。
-  \begin{lstlisting}
-from scipy.integrate import solve_ivp
-sol = solve_ivp(fun, (0.0, 10.0), [0.0],
-                rtol=1e-8, atol=1e-10)
-if sol.success:
-    print(sol.t[-1], sol.y[0, -1])
-  \end{lstlisting}
-  \begin{lessonbox}
-    返り値の成功状態と許容誤差を確認する。数値手法の性質を知ると、
-    ソルバー選択と結果の確認がしやすい。
-  \end{lessonbox}
-\end{frame}
-
 \begin{frame}[t]{実習タイム}
+  \vspace{6mm}
   \begin{enumerate}
-    \setlength{\itemsep}{2.5mm}
+    \setlength{\itemsep}{6mm}
     \item 単振り子の方程式を$(\theta,\omega)$の1階系に直す
     \item RK4で $0\le t\le2\,\mathrm{s}$ を解く
     \item 小角近似 $\theta_0\cos(\sqrt{g/L}\,t)$ と比較する
     \item 初期角を変え、近似が成り立つ範囲を確かめる
   \end{enumerate}
-  \vspace{2mm}
-  \small Notebookの最後に解答用セルを残しています。
 \end{frame}
 
 \end{document}
