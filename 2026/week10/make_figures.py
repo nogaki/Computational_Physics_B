@@ -7,7 +7,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.patches import Arc
+from matplotlib.patches import Arc, Rectangle
 
 
 OUT = Path(__file__).parent / "figures"
@@ -77,29 +77,45 @@ def main():
         return -x**3 + np.sin(t)
 
     tref, xref = integrate(rk4, f, 0.0, 0.0, 10 / 2000, 2000)
-    fig, ax = plt.subplots(figsize=(7.0, 3.8), constrained_layout=True)
-    ax.plot(tref, xref, label="RK4 reference, N=2000")
-    for name, method in (("Euler", euler), ("RK2", rk2), ("RK4", rk4)):
-        t, x = integrate(method, f, 0.0, 0.0, 10 / 15, 15)
-        ax.plot(t, x, "o", ms=3.5, label=f"{name}, N=15")
-    ax.set(xlabel="t", ylabel="x(t)", title=r"$dx/dt=-x^3+\sin t$, $x(0)=0$")
-    ax.legend(frameon=False, ncol=2)
-    ax.grid(alpha=0.2)
-    save(fig, "ode_methods.pdf")
+    with plt.rc_context({"text.usetex": True, "font.family": "serif"}):
+        fig, ax = plt.subplots(figsize=(5.0, 2.9), constrained_layout=True)
+        ax.plot(tref, xref, color="0.6", lw=3, label=r"RK4, $N=2000$ (reference)")
+        for (name, method), style in zip(
+            (("Euler", euler), ("RK2", rk2), ("RK4", rk4)), ("s--", "^--", "o--")
+        ):
+            t, x = integrate(method, f, 0.0, 0.0, 10 / 15, 15)
+            ax.plot(t, x, style, ms=7, lw=1.2, label=f"{name}, $N=15$")
+        ax.set_xlabel(r"$t$", fontsize=14)
+        ax.set_ylabel(r"$x(t)$", fontsize=14)
+        ax.tick_params(labelsize=12)
+        ax.legend(frameon=False, ncol=2, fontsize=11, loc="lower center",
+                  bbox_to_anchor=(0.5, 1.0))
+        ax.grid(alpha=0.3)
+        save(fig, "ode_methods.pdf")
 
     exact = np.exp(-1)
     hs = np.array([1 / 10, 1 / 20, 1 / 40, 1 / 80])
-    fig, ax = plt.subplots(figsize=(6.5, 3.8), constrained_layout=True)
-    for name, method in (("Euler", euler), ("RK2 midpoint", rk2), ("RK4", rk4)):
-        errors = []
-        for h in hs:
-            _, x = integrate(method, lambda x, t: -x, 1.0, 0.0, h, round(1 / h))
-            errors.append(abs(x[-1] - exact))
-        ax.loglog(hs, errors, "o-", label=name)
-    ax.set(xlabel="step size h", ylabel="absolute error at t=1")
-    ax.legend(frameon=False)
-    ax.grid(which="both", alpha=0.2)
-    save(fig, "ode_order.pdf")
+    with plt.rc_context({"text.usetex": True, "font.family": "serif"}):
+        fig, ax = plt.subplots(figsize=(5.0, 2.9), constrained_layout=True)
+        for name, method, style in (
+            (r"Euler ($\propto h$)", euler, "s-"),
+            (r"RK2 ($\propto h^2$)", rk2, "^-"),
+            (r"RK4 ($\propto h^4$)", rk4, "o-"),
+        ):
+            errors = []
+            for h in hs:
+                _, x = integrate(method, lambda x, t: -x, 1.0, 0.0, h, round(1 / h))
+                errors.append(abs(x[-1] - exact))
+            ax.loglog(hs, errors, style, ms=7, lw=1.2, label=name)
+        ax.set_xticks(hs, [rf"$1/{round(1 / h)}$" for h in hs])
+        ax.set_xticks([], minor=True)
+        ax.set_xlabel(r"$h$", fontsize=14)
+        ax.set_ylabel(r"$|x_N-x(1)|$", fontsize=14)
+        ax.tick_params(labelsize=12)
+        ax.legend(frameon=False, ncol=3, fontsize=11, loc="lower center",
+                  bbox_to_anchor=(0.5, 1.0))
+        ax.grid(which="both", alpha=0.3)
+        save(fig, "ode_order.pdf")
 
     c = 15.0
 
@@ -112,30 +128,35 @@ def main():
         ("Euler", euler, "stiff_euler.pdf"),
         ("RK4", rk4, "stiff_rk4.pdf"),
     )
-    for name, method, filename in methods:
-        fig, ax = plt.subplots(figsize=(6.7, 3.8), constrained_layout=True)
-        for h in (1 / 4, 1 / 8, 1 / 16):
-            t, x = integrate(method, stiff, 1.0, 0.0, h, round(1 / h))
-            ax.plot(t, x, "o-", ms=3, label=f"{name}, h={h:g}")
-        ax.plot(t_exact, x_exact, "k--", label="exact")
-        ax.set(xlabel="t", ylabel="x(t)", title=r"$dx/dt=-15x$, $x(0)=1$")
-        ax.legend(frameon=False, ncol=2)
-        ax.grid(alpha=0.2)
-        save(fig, filename)
+    with plt.rc_context({"text.usetex": True, "font.family": "serif"}):
+        for name, method, filename in methods:
+            fig, ax = plt.subplots(figsize=(5.0, 2.9), constrained_layout=True)
+            ax.plot(t_exact, x_exact, color="0.6", lw=3, label="exact")
+            for n, style in ((4, "s--"), (8, "^--"), (16, "o--")):
+                t, x = integrate(method, stiff, 1.0, 0.0, 1 / n, n)
+                ax.plot(t, x, style, ms=6, lw=1.2, label=f"{name}, $h=1/{n}$")
+            ax.set_xlabel(r"$t$", fontsize=14)
+            ax.set_ylabel(r"$x(t)$", fontsize=14)
+            ax.tick_params(labelsize=12)
+            ax.legend(frameon=False, ncol=2, fontsize=11, loc="lower center",
+                      bbox_to_anchor=(0.5, 1.0))
+            ax.grid(alpha=0.3)
+            save(fig, filename)
 
-    fig, ax = plt.subplots(figsize=(6.7, 3.8), constrained_layout=True)
-    for h in (1 / 4, 1 / 8, 1 / 16):
-        t = h * np.arange(round(1 / h) + 1)
-        x = np.empty_like(t)
-        x[0] = 1.0
-        for n in range(len(t) - 1):
-            x[n + 1] = x[n] / (1 + c * h)
-        ax.plot(t, x, "o-", ms=3, label=f"backward Euler, h={h:g}")
-    ax.plot(t_exact, x_exact, "k--", label="exact")
-    ax.set(xlabel="t", ylabel="x(t)", title=r"$dx/dt=-15x$, $x(0)=1$")
-    ax.legend(frameon=False, ncol=2)
-    ax.grid(alpha=0.2)
-    save(fig, "stiff_backward.pdf")
+    with plt.rc_context({"text.usetex": True, "font.family": "serif"}):
+        fig, ax = plt.subplots(figsize=(5.0, 2.9), constrained_layout=True)
+        ax.plot(t_exact, x_exact, color="0.6", lw=3, label="exact")
+        for n, style in ((4, "s--"), (8, "^--"), (16, "o--")):
+            t = np.arange(n + 1) / n
+            x = (1 + c / n) ** -np.arange(n + 1.0)
+            ax.plot(t, x, style, ms=6, lw=1.2, label=f"backward Euler, $h=1/{n}$")
+        ax.set_xlabel(r"$t$", fontsize=14)
+        ax.set_ylabel(r"$x(t)$", fontsize=14)
+        ax.tick_params(labelsize=12)
+        ax.legend(frameon=False, ncol=2, fontsize=11, loc="lower center",
+                  bbox_to_anchor=(0.5, 1.0))
+        ax.grid(alpha=0.3)
+        save(fig, "stiff_backward.pdf")
 
     ta, xa, steps = adaptive_rk4(f, 0.0, 0.0, 10.0, 1.0, 1e-5)
     assert np.isfinite(ta).all() and ta[-1] == 10.0
@@ -146,34 +167,43 @@ def main():
             assert "reduce initial step size" in str(exc)
         else:
             raise AssertionError("non-finite adaptive step did not stop")
-    fig, axes = plt.subplots(1, 2, figsize=(7.0, 3.8), constrained_layout=True)
-    axes[0].plot(tref, xref, label="RK4 reference, N=2000")
-    axes[0].plot(ta, xa, "o", ms=3, label="accepted adaptive steps")
-    axes[0].set(xlabel="t", ylabel="x(t)")
-    axes[0].legend(frameon=False, fontsize=8)
-    axes[0].grid(alpha=0.2)
-    axes[1].plot(ta[1:], steps, "o-", ms=3)
-    axes[1].set(xlabel="t", ylabel="accepted step size h")
-    axes[1].grid(alpha=0.2)
-    fig.suptitle(r"RK4 step doubling, absolute tolerance $10^{-5}$")
-    save(fig, "adaptive_rk4.pdf")
+    with plt.rc_context({"text.usetex": True, "font.family": "serif"}):
+        fig, axes = plt.subplots(1, 2, figsize=(6.0, 2.9), constrained_layout=True)
+        axes[0].plot(tref, xref, color="0.6", lw=3, label=r"RK4, $N=2000$")
+        axes[0].plot(ta, xa, "o", ms=4, label="adaptive steps")
+        axes[0].set_ylabel(r"$x(t)$", fontsize=14)
+        fig.legend(frameon=False, ncol=2, fontsize=11, loc="outside upper center")
+        axes[1].plot(ta[1:], steps, "o-", ms=4, lw=1.2)
+        axes[1].set_ylabel(r"$h$", fontsize=14)
+        for ax in axes:
+            ax.set_xlabel(r"$t$", fontsize=14)
+            ax.tick_params(labelsize=12)
+            ax.grid(alpha=0.3)
+        save(fig, "adaptive_rk4.pdf")
 
-    fig, ax = plt.subplots(figsize=(4.5, 3.6), constrained_layout=True)
-    theta = np.deg2rad(35)
-    bob = np.array([np.sin(theta), -np.cos(theta)])
-    ax.plot([-0.45, 0.45], [0.12, 0.12], color="0.2", lw=2)
-    ax.plot([0, bob[0]], [0, bob[1]], color="#245a9b", lw=2)
-    ax.scatter([0, bob[0]], [0, bob[1]], s=[20, 90], color=["black", "#c53b3b"])
-    ax.plot([0, 0], [0, -1.1], "--", color="0.5", lw=1)
-    ax.add_patch(Arc((0, 0), 0.55, 0.55, theta1=270, theta2=305, color="#d17a00"))
-    ax.annotate(r"$\theta$", (0.12, -0.27), color="#d17a00")
-    ax.annotate(r"$L$", (bob[0] / 2 - 0.07, bob[1] / 2))
-    ax.annotate(r"$mg$", bob + np.array([0.1, -0.2]), color="#c53b3b")
-    ax.set(xlim=(-0.6, 0.8), ylim=(-1.25, 0.3), xlabel="x/L", ylabel="y/L")
-    ax.set_aspect("equal")
-    ax.set_title("Simple pendulum")
-    ax.grid(alpha=0.15)
-    save(fig, "pendulum_scheme.pdf")
+    with plt.rc_context({"text.usetex": True, "font.family": "serif"}):
+        fig, ax = plt.subplots(figsize=(2.6, 3.0), constrained_layout=True)
+        theta = np.deg2rad(35)
+        bob = np.array([np.sin(theta), -np.cos(theta)])
+        ax.add_patch(Rectangle((-0.4, 0), 0.8, 0.08, fill=False, hatch="////",
+                               edgecolor="0.4", lw=0))
+        ax.plot([-0.4, 0.4], [0, 0], color="0.2", lw=1.5)
+        ax.plot([0, 0], [0, -1.15], "--", color="0.5", lw=1)
+        ax.plot([0, bob[0]], [0, bob[1]], color="#245a9b", lw=2)
+        ax.plot(0, 0, "o", color="black", ms=4)
+        ax.plot(*bob, "o", color="#c53b3b", ms=14)
+        ax.add_patch(Arc((0, 0), 0.6, 0.6, theta1=270,
+                         theta2=270 + np.rad2deg(theta), color="#d17a00", lw=1.5))
+        ax.text(0.09, -0.4, r"$\theta$", color="#d17a00", fontsize=16)
+        ax.text(bob[0] / 2 + 0.06, bob[1] / 2 + 0.04, r"$L$", fontsize=16)
+        ax.text(bob[0] + 0.1, bob[1] + 0.04, r"$m$", fontsize=16, color="#c53b3b")
+        ax.annotate("", bob + np.array([0, -0.4]), bob,
+                    arrowprops=dict(arrowstyle="-|>", color="#c53b3b", lw=1.5))
+        ax.text(bob[0] + 0.07, bob[1] - 0.36, r"$mg$", fontsize=16, color="#c53b3b")
+        ax.set(xlim=(-0.45, 0.85), ylim=(-1.3, 0.12))
+        ax.set_aspect("equal")
+        ax.axis("off")
+        save(fig, "pendulum_scheme.pdf")
 
 
 if __name__ == "__main__":
